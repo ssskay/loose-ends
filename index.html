@@ -778,6 +778,10 @@ async function focusTab(t) {
 }
 
 async function setVerdict(t, verdict, date) {
+  // Capture window readiness BEFORE the change so we can spot the flip to ready.
+  const w = (STATE && STATE.windows || []).find(w => w.tab_keys.includes(t.key));
+  const wasReady = w ? prog(w.tab_keys).ready : false;
+
   t.verdict = verdict; t.verdict_date = date || "";
   const card = document.querySelector(`.tab[data-key="${cssEsc(t.key)}"]`);
   if (card) paintVerdicts(card, t);          // surgical, snappy — no full re-render
@@ -788,7 +792,26 @@ async function setVerdict(t, verdict, date) {
   updateTodoBadge();                          // do/dated/read may shift the count
   const res = await api("/api/verdict", { url: t.url, title: t.title, verdict, date: date || "" });
   if (res && res.error) { toast(res.error); return; }
-  if (verdict === "done") toast("Archived to your done log");
+
+  // F4: settling a tab in Topics/To dos can quietly flip a whole window to
+  // closeable — closeability lives in Windows view, so bridge to it. When both
+  // could fire, the window-ready toast wins (it implies the archive succeeded).
+  const nowReady = w ? prog(w.tab_keys).ready : false;
+  if (w && !wasReady && nowReady && VIEW !== "windows") {
+    toastAction(`Window ${w.window_index} is now safe to close`, "Show it →", () => jumpToWindow(w.window_id));
+  } else if (verdict === "done") {
+    toast("Archived to your done log");
+  }
+}
+
+// Switch to Windows view and scroll the named window into view, expanded.
+function jumpToWindow(window_id) {
+  VIEW = "windows";
+  document.querySelectorAll(".views button[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === "windows"));
+  COLLAPSED.delete("win:" + window_id); saveCollapsed();
+  render();
+  const head = document.querySelector(`.win-head[data-winid="${cssEsc(String(window_id))}"]`);
+  if (head) head.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function updateWindowSafe(t) {
