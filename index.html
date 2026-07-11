@@ -1,72 +1,146 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Loose Ends</title>
+<script>
+  // Apply the saved yarn-spool before first paint so the accent never flashes.
+  document.documentElement.dataset.spool = localStorage.getItem("le_spool") || "denim";
+</script>
 <style>
+  /* Neutral Apple base — one accent does all brand work (Part 2). The accent
+     lives in a per-spool block below; denim is the default and also the :root
+     fallback so the UI is themed even before the boot script runs. --accent-soft
+     derives from --accent so it never needs hand-tuning per spool.
+     GREEN (settled/safe) and AMBER (asleep/date urgency) are SEMANTIC — reserved,
+     never themed, identical across every spool. */
   :root {
-    --bg: #faf8f3; --card: #fffefb; --ink: #2b2924; --muted: #86807545;
-    --muted-ink: #7a7468; --line: #e7e1d6; --line-2: #d8d0c1;
-    --yarn: #c1543a; --yarn-soft: #f4e3dd; --green: #3f7a52; --green-soft: #e3f0e6;
-    --amber: #b07908; --shadow: 0 1px 2px #2b29240a;
+    color-scheme: light dark;
+    --bg: #f5f5f7; --card: #ffffff; --ink: #1d1d1f; --muted: #0000000d;
+    --muted-ink: #6e6e73; --line: #e4e4e7; --line-2: #d2d2d7;
+    --accent: #3B6FB5;   /* denim (light) — default, overridden by [data-spool] */
+    --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--card));
+    --green: #3f7a52; --green-soft: #e3f0e6;
+    --amber: #b07908; --shadow: 0 1px 2px #00000012;
     --radius: 12px;
+    accent-color: var(--accent);   /* native controls (date input, checkboxes) */
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #201e1b; --card: #2a2723; --ink: #ece7dd; --muted: #ffffff10;
-      --muted-ink: #a49c8e; --line: #3a352e; --line-2: #4a443b;
-      --yarn: #e07a5f; --yarn-soft: #3a2a24; --green: #7bbf8f; --green-soft: #253227;
+      --bg: #1d1d1f; --card: #2a2a2d; --ink: #f5f5f7; --muted: #ffffff14;
+      --muted-ink: #98989d; --line: #38383a; --line-2: #48484a;
+      --accent: #6FA3E0;   /* denim (dark) */
+      --green: #7bbf8f; --green-soft: #253227;
       --amber: #d9a441; --shadow: none;
     }
+  }
+
+  /* Yarn-spool presets. Accent stays in the blue/teal/violet/rose family —
+     calm, non-status colors that never collide with green/amber semantics. */
+  :root[data-spool="denim"]      { --accent: #3B6FB5; }
+  :root[data-spool="thread"]     { --accent: #17836B; }
+  :root[data-spool="violet"]     { --accent: #7F77DD; }
+  :root[data-spool="rose"]       { --accent: #D4537E; }
+  :root[data-spool="terracotta"] { --accent: #c1543a; }
+  @media (prefers-color-scheme: dark) {
+    :root[data-spool="denim"]      { --accent: #6FA3E0; }
+    :root[data-spool="thread"]     { --accent: #5DCAA5; }
+    :root[data-spool="violet"]     { --accent: #AFA9EC; }
+    :root[data-spool="rose"]       { --accent: #ED93B1; }
+    :root[data-spool="terracotta"] { --accent: #e07a5f; }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body {
     background: var(--bg); color: var(--ink);
-    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    font: 13px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   a { color: inherit; }
   code, .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
   button { font-family: inherit; }
 
-  header {
-    position: sticky; top: 0; z-index: 20; background: var(--bg);
-    border-bottom: 1px solid var(--line); padding: 14px 22px 0;
+  /* Focus rings (Part 1.6) — theme-tinted, only for keyboard focus. */
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible,
+  .verdict:focus-visible, .side-item:focus-visible, .spool:focus-visible {
+    outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
   }
-  .top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  h1 { font-size: 21px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
-  h1 .knot { color: var(--yarn); }
-  .tagline { color: var(--muted-ink); font-size: 13px; }
-  .counts { margin-left: auto; color: var(--muted-ink); font-size: 13px; }
-  .barrow { display: flex; gap: 2px; margin-top: 12px; align-items: center; }
-  .views { display: flex; gap: 2px; }
-  .views button {
-    background: none; border: 0; border-bottom: 2px solid transparent;
-    color: var(--muted-ink); font-size: 14px; padding: 6px 12px 9px; cursor: pointer;
-  }
-  .views button:hover { color: var(--ink); }
-  .views button.on { color: var(--ink); border-bottom-color: var(--yarn); }
-  .actions { margin-left: auto; display: flex; gap: 8px; align-items: center; padding-bottom: 6px; }
 
-  .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
-  .seg button { background: var(--card); border: 0; color: var(--muted-ink); font-size: 12.5px;
-    padding: 5px 11px; cursor: pointer; }
+  /* ---- macOS sidebar source list (Part 1.1) — supersedes the top tab bar ---- */
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 216px; z-index: 30;
+    background: var(--card); border-right: 1px solid var(--line);
+    padding: 14px 10px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto;
+  }
+  .side-brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600;
+    padding: 4px 10px 2px; letter-spacing: -0.01em; }
+  .side-brand .knot { color: var(--accent); }
+  .side-tagline { color: var(--muted-ink); font-size: 11px; padding: 0 10px 8px; line-height: 1.4; }
+  .side-sec-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--muted-ink); padding: 12px 10px 4px; font-weight: 600; }
+  .side-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    background: none; border: 0; border-radius: 7px; padding: 6px 10px; font-size: 13px;
+    color: var(--ink); cursor: pointer;
+  }
+  .side-item:hover { background: var(--muted); }
+  .side-item.on { background: var(--accent-soft); }
+  .side-item .si-count { margin-left: auto; font-size: 12px; color: var(--muted-ink);
+    font-variant-numeric: tabular-nums; }
+  .side-foot { margin-top: auto; padding: 12px 10px 2px; border-top: 1px solid var(--line); }
+  .side-foot .sf-label { font-size: 11px; color: var(--muted-ink); margin-bottom: 7px; }
+  .spool-row { display: flex; gap: 9px; align-items: center; }
+  .spool { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent;
+    cursor: pointer; padding: 0; box-shadow: inset 0 0 0 1px #0000001a; }
+  .spool.on { border-color: var(--ink); }
+
+  .content { margin-left: 216px; }
+
+  /* Translucent sticky toolbar (Part 1.2) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--line); padding: 10px 22px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .toolbar .tagline { color: var(--muted-ink); font-size: 12px; }
+  .toolbar .counts { color: var(--muted-ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .tb-actions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+
+  /* macOS segmented control (Part 1.4): inset track, raised card pill when on. */
+  .seg { display: inline-flex; background: var(--muted); border-radius: 8px; padding: 2px; gap: 2px; }
+  .seg button { background: transparent; border: 0; color: var(--muted-ink); font-size: 12.5px;
+    padding: 4px 12px; border-radius: 6px; cursor: pointer; }
   .seg button:hover { color: var(--ink); }
-  .seg button.on { background: var(--yarn); color: #fff; }
+  .seg button.on { background: var(--card); color: var(--ink);
+    border: 0.5px solid var(--line-2); box-shadow: var(--shadow); }
 
   button.btn {
     background: var(--card); color: var(--ink); border: 1px solid var(--line-2);
     border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;
   }
-  button.btn:hover { border-color: var(--yarn); }
+  button.btn:hover { border-color: var(--accent); }
   button.btn:active { transform: scale(0.97); }
-  button.btn.danger:hover { border-color: var(--yarn); color: var(--yarn); }
+  button.btn.danger:hover { border-color: var(--accent); color: var(--accent); }
 
   main { padding: 20px 22px 90px; max-width: 1040px; margin: 0 auto; }
+
+  @media (max-width: 720px) {
+    .sidebar { position: static; width: auto; flex-direction: column; border-right: 0;
+      border-bottom: 1px solid var(--line); }
+    .content { margin-left: 0; }
+    .side-foot { margin-top: 12px; }
+  }
 
   /* F15: right-aligned "Collapse all" text link above the list. */
   .listtools { display: flex; justify-content: flex-end; min-height: 20px; margin: -6px 2px 10px; }
   .linkbtn { background: none; border: 0; color: var(--muted-ink); font-size: 12.5px; cursor: pointer; padding: 4px 2px; }
-  .linkbtn:hover { color: var(--yarn); }
+  .linkbtn:hover { color: var(--accent); }
+
+  /* Ambient-view header (Duplicates / Localhost / Homepages now render as views) */
+  .viewhead { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 14px; }
+  .viewhead h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .viewhead .sub { color: var(--muted-ink); font-size: 12.5px; }
+  .side-item .vbadge { margin-left: auto; }
 
   .panels { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
   .panel {
@@ -95,7 +169,7 @@
     color: var(--muted-ink); font-size: 12px; width: 14px; transition: transform .15s; flex: none;
   }
   .cluster.collapsed .cluster-head .chev { transform: rotate(-90deg); }
-  .cluster-head h2 { font-size: 17px; font-weight: 600; margin: 0; }
+  .cluster-head h2 { font-size: 15px; font-weight: 600; margin: 0; }
   .cluster-head .kind {
     font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase;
     color: var(--muted-ink); border: 1px solid var(--line-2); border-radius: 5px; padding: 1px 6px;
@@ -111,14 +185,14 @@
   .win-head .chev { color: var(--muted-ink); font-size: 12px; width: 14px; cursor: pointer; transition: transform .15s; }
   .cluster.collapsed .win-head .chev { transform: rotate(-90deg); }
   .win-head.safe { background: var(--green-soft); border-color: var(--green); }
-  .win-head h2 { font-size: 16px; font-weight: 600; margin: 0; cursor: pointer; }
+  .win-head h2 { font-size: 15px; font-weight: 600; margin: 0; cursor: pointer; }
   .win-head .state { font-size: 12.5px; color: var(--muted-ink); }
   .win-head.safe .state { color: var(--green); font-weight: 500; }
   .win-head .spacer { margin-left: auto; }
 
   .meter { display: inline-flex; align-items: center; gap: 7px; flex: none; }
   .meter-track { width: 64px; height: 5px; border-radius: 3px; background: var(--muted); overflow: hidden; }
-  .meter-fill { height: 100%; width: 0%; background: var(--yarn); border-radius: 3px; transition: width .18s; }
+  .meter-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 3px; transition: width .18s; }
   .meter-fill.full { background: var(--green); }
   .meter-num { font-size: 12px; color: var(--muted-ink); font-variant-numeric: tabular-nums; }
   .cluster-head .meter { margin-left: auto; }
@@ -152,7 +226,7 @@
   }
   .pulled-link::before { content: "▸"; font-size: 10px; transition: transform .15s; }
   .pulled-link.open::before { transform: rotate(90deg); }
-  .pulled-link:hover { color: var(--yarn); }
+  .pulled-link:hover { color: var(--accent); }
   .pulled-list { margin-top: 4px; }
   .pulled-row {
     display: flex; align-items: center; gap: 10px; padding: 8px 4px;
@@ -178,7 +252,7 @@
     padding: 0; text-align: left; font-size: 15px; overflow: hidden; text-overflow: ellipsis;
     white-space: nowrap; min-width: 0;
   }
-  .title-btn:hover { color: var(--yarn); text-decoration: underline; }
+  .title-btn:hover { color: var(--accent); text-decoration: underline; }
   /* Faint ↗ after the title: a title-click jumps to Safari (surprising for
      web-natives), so surface the affordance on hover. Kept as a sibling, not a
      ::after, so the title's ellipsis can't clip it. */
@@ -187,7 +261,7 @@
     opacity: 0; transition: opacity .12s; margin-left: -2px;
   }
   .line1:hover .jump-arrow, .tab.compact:hover .jump-arrow { opacity: 0.7; }
-  .jump-arrow:hover { color: var(--yarn); opacity: 1; }
+  .jump-arrow:hover { color: var(--accent); opacity: 1; }
   .cat {
     font-size: 11px; color: var(--muted-ink); border: 1px solid var(--line-2);
     border-radius: 5px; padding: 0 6px; flex: none;
@@ -201,7 +275,7 @@
     border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--bg);
     color: var(--ink); margin-bottom: 8px;
   }
-  .tab textarea:focus { outline: none; border-color: var(--yarn); }
+  .tab textarea:focus { outline: none; border-color: var(--accent); }
   .tab textarea.noted { background: var(--card); border-color: var(--line-2); }
 
   .verdicts { display: flex; gap: 5px; flex-wrap: wrap; }
@@ -210,21 +284,21 @@
     color: var(--muted-ink); border-radius: 20px; padding: 3px 11px; cursor: pointer;
     transition: background .1s, color .1s, border-color .1s;
   }
-  .verdict:hover { border-color: var(--yarn); color: var(--ink); }
+  .verdict:hover { border-color: var(--accent); color: var(--ink); }
   .verdict:active { transform: scale(0.94); }
-  .verdict.on { background: var(--yarn); border-color: var(--yarn); color: #fff; }
+  .verdict.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .verdict.on.letgo { background: var(--muted-ink); border-color: var(--muted-ink); }
   .verdict.on.done { background: var(--green); border-color: var(--green); }
-  .datefield { font: inherit; font-size: 12.5px; border: 1px solid var(--yarn);
+  .datefield { font: inherit; font-size: 12.5px; border: 1px solid var(--accent);
     border-radius: 8px; padding: 3px 7px; background: var(--card); color: var(--ink); }
   .split { margin-left: auto; font-size: 12px; color: var(--muted-ink); background: none;
     border: 1px solid transparent; border-radius: 8px; padding: 3px 8px; cursor: pointer; }
-  .split:hover { color: var(--yarn); border-color: var(--line-2); }
+  .split:hover { color: var(--accent); border-color: var(--line-2); }
   .letgo-close {
     margin-left: 6px; background: none; border: 1px solid var(--line-2); color: var(--muted-ink);
     border-radius: 8px; padding: 2px 9px; font-size: 12px; cursor: pointer; flex: none;
   }
-  .letgo-close:hover { border-color: var(--yarn); color: var(--yarn); }
+  .letgo-close:hover { border-color: var(--accent); color: var(--accent); }
 
   /* compact card */
   .tab.compact { padding: 7px 10px; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
@@ -236,8 +310,8 @@
     background: none; border: 0; cursor: pointer; color: var(--muted-ink); font-size: 13px;
     padding: 2px 5px; border-radius: 6px; flex: none;
   }
-  .tab.compact .note-toggle:hover { color: var(--yarn); }
-  .tab.compact .note-toggle.has { color: var(--yarn); }
+  .tab.compact .note-toggle:hover { color: var(--accent); }
+  .tab.compact .note-toggle.has { color: var(--accent); }
   .tab.compact .compact-note { flex-basis: 100%; order: 9; }
 
   .dup-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
@@ -247,7 +321,7 @@
 
   /* To dos view */
   .vbadge {
-    display: none; margin-left: 6px; background: var(--yarn); color: #fff;
+    display: none; margin-left: 6px; background: var(--accent); color: #fff;
     border-radius: 20px; padding: 0 6px; font-size: 11px; font-weight: 600;
     font-variant-numeric: tabular-nums; vertical-align: 1px;
   }
@@ -255,7 +329,7 @@
   .todo-bucket { margin-bottom: 26px; }
   .todo-bucket .cluster-head { cursor: default; align-items: baseline; }
   .todo-bucket .cluster-head .bsub { color: var(--muted-ink); font-size: 12.5px; }
-  .todo-bucket.overdue .cluster-head h2 { color: var(--yarn); }
+  .todo-bucket.overdue .cluster-head h2 { color: var(--accent); }
   .todo-group-label {
     font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase;
     color: var(--muted-ink); margin: 12px 2px 6px; font-weight: 600;
@@ -280,13 +354,13 @@
     color: var(--muted-ink); font-size: 12px; text-align: left; max-width: 100%;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .todo-ref:hover { color: var(--yarn); text-decoration: underline; }
+  .todo-ref:hover { color: var(--accent); text-decoration: underline; }
   .todo-date {
     flex: none; font-size: 12px; color: var(--muted-ink); border: 1px solid var(--line-2);
     border-radius: 20px; padding: 2px 9px; white-space: nowrap; margin-top: 1px;
     font-variant-numeric: tabular-nums;
   }
-  .todo-date.overdue { color: var(--yarn); border-color: var(--yarn); }
+  .todo-date.overdue { color: var(--accent); border-color: var(--accent); }
 
   .empty { color: var(--muted-ink); text-align: center; padding: 60px 20px; }
   .perm { border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--card);
@@ -306,7 +380,7 @@
   .toast.show { opacity: 1; }
   .toast.actionable { pointer-events: auto; }
   .toast-action {
-    background: none; border: 0; color: var(--yarn); font: inherit; font-size: 13px;
+    background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px;
     font-weight: 600; cursor: pointer; padding: 0 2px; margin-left: 8px;
   }
   .toast-action:hover { text-decoration: underline; }
@@ -325,7 +399,7 @@
     margin-left: auto; background: none; border: 0; color: var(--muted-ink);
     cursor: pointer; font-size: 16px; line-height: 1; padding: 0 4px; flex: none;
   }
-  .fw-head .x:hover { color: var(--yarn); }
+  .fw-head .x:hover { color: var(--accent); }
   .fw-quickwin {
     font-size: 13px; color: var(--green); background: var(--green-soft);
     border-radius: 8px; padding: 7px 11px; margin: 6px 0 10px;
@@ -339,32 +413,40 @@
   }
   .fw-step.done .fw-check { background: var(--green); border-color: var(--green); color: #fff; }
   .fw-step.done .fw-label { color: var(--muted-ink); text-decoration: line-through; text-decoration-color: var(--line-2); }
+
+  /* Part 1.7 — honor reduced motion. Gates the meter/chevron/card transitions;
+     the close sound is audio, not motion, and stays. */
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
 </style>
 
-<header>
-  <div class="top">
-    <h1><span class="knot">&#10022;</span> Loose Ends</h1>
-    <span class="tagline">why is it open, and how do I close it without losing the intent?</span>
-    <span class="counts" id="counts"></span>
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand"><span class="knot">&#10022;</span> Loose Ends</div>
+  <div class="side-tagline">why is it open, and how do I close it without losing the intent?</div>
+  <div class="side-sec-label">Views</div>
+  <nav id="side-views"></nav>
+  <div class="side-sec-label" id="side-ambient-label" style="display:none">Always open anyway</div>
+  <nav id="side-ambient"></nav>
+  <div class="side-foot">
+    <div class="sf-label">Yarn spool</div>
+    <div class="spool-row" id="spools"></div>
   </div>
-  <div class="barrow">
-    <div class="views">
-      <button data-view="topics" class="on">Topics</button>
-      <button data-view="todos">To dos<span class="vbadge" id="todo-badge"></span></button>
-      <button data-view="windows">Windows</button>
-      <button data-view="done">Done</button>
-    </div>
-    <span class="actions">
+</aside>
+
+<div class="content">
+  <header class="toolbar">
+    <span class="counts" id="counts"></span>
+    <span class="tb-actions">
       <span class="seg" id="density">
         <button data-density="comfortable" class="on">Comfortable</button>
         <button data-density="compact">Compact</button>
       </span>
       <button class="btn" id="refresh">Refresh</button>
     </span>
-  </div>
-</header>
-
-<main id="main"><div class="empty">Loading your open windows&hellip;</div></main>
+  </header>
+  <main id="main"><div class="empty">Loading your open windows&hellip;</div></main>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -509,21 +591,146 @@ function renderPermission(detail) {
 }
 
 function render() {
+  renderSidebar();
   if (!STATE) return;
   const sy = window.scrollY;
   const main = $("#main"); main.innerHTML = "";
-  updateTodoBadge();
   maybeFirstWin(main);
   if (VIEW === "done") { renderDone(main); return; }
   if (VIEW === "todos") { renderTodos(main); window.scrollTo(0, sy); return; }
-  main.appendChild(renderSpecialPanels());
+  if (VIEW === "duplicates") { renderDuplicates(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "localhost") { renderLocalhost(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "homepages") { renderHomepages(main); window.scrollTo(0, sy); return; }
   main.append(makeCollapseLink());     // F15: a text link above the list, not header chrome
   if (VIEW === "topics") renderTopics(main); else renderWindows(main);
   syncCollapseAllLabel();
   window.scrollTo(0, sy);
 }
 
+// Switch the active source (view or ambient group) from the sidebar.
+function setView(v) { VIEW = v; render(); }
+
 function tabByKey(k) { return STATE.tabs[k]; }
+
+// ---- macOS sidebar source list (supersedes the old top tab bar + top panels).
+const VIEW_ITEMS = [["topics","Topics"], ["todos","To dos"], ["windows","Windows"], ["done","Done"]];
+const AMBIENT_ITEMS = [["duplicates","Duplicates"], ["localhost","Localhost"], ["homepages","Homepages"]];
+
+function ambientCount(id) {
+  if (!STATE) return 0;
+  const g = STATE.groups;
+  if (id === "duplicates") return g.duplicates.length;
+  if (id === "localhost") return g.localhost.length;
+  if (id === "homepages") return g.homepages.length;
+  return 0;
+}
+
+function renderSidebar() {
+  const views = $("#side-views"); if (!views) return;
+  views.innerHTML = "";
+  VIEW_ITEMS.forEach(([id, label]) => {
+    const b = el("button", "side-item" + (VIEW === id ? " on" : "")); b.dataset.view = id;
+    b.append(el("span", "si-label", label));
+    if (id === "todos") { const badge = el("span", "vbadge"); badge.id = "todo-badge"; b.append(badge); }
+    b.onclick = () => setView(id);
+    views.append(b);
+  });
+  const amb = $("#side-ambient"); amb.innerHTML = "";
+  let any = false;
+  AMBIENT_ITEMS.forEach(([id, label]) => {
+    const n = ambientCount(id); if (!n) return;
+    any = true;
+    const b = el("button", "side-item" + (VIEW === id ? " on" : "")); b.dataset.view = id;
+    b.append(el("span", "si-label", label));
+    b.append(el("span", "si-count", String(n)));
+    b.onclick = () => setView(id);
+    amb.append(b);
+  });
+  const al = $("#side-ambient-label"); if (al) al.style.display = any ? "" : "none";
+  renderSpools();
+  updateTodoBadge();   // fill the badge we just (re)created
+}
+
+// ---- Yarn-spool picker. Accent cascades through --accent, so switching a spool
+// needs no re-render — just flip the attribute + persist. Green/amber untouched.
+const SPOOLS = [
+  ["denim", "Denim", "#3B6FB5"],
+  ["thread", "Thread teal", "#17836B"],
+  ["violet", "Violet", "#7F77DD"],
+  ["rose", "Rose", "#D4537E"],
+  ["terracotta", "Terracotta", "#c1543a"],
+];
+function currentSpool() { return document.documentElement.dataset.spool || "denim"; }
+function renderSpools() {
+  const row = $("#spools"); if (!row) return;
+  row.innerHTML = "";
+  const cur = currentSpool();
+  SPOOLS.forEach(([id, name, color]) => {
+    const dot = el("button", "spool" + (id === cur ? " on" : ""));
+    dot.style.background = color; dot.title = name;
+    dot.onclick = () => setSpool(id);
+    row.append(dot);
+  });
+}
+function setSpool(id) {
+  document.documentElement.dataset.spool = id;
+  localStorage.setItem("le_spool", id);
+  renderSpools();
+}
+
+// ---- Ambient views: Duplicates / Localhost / Homepages (were top panels).
+function ambientHeader(title, sub) {
+  const head = el("div", "viewhead");
+  head.append(el("h2", null, title));
+  head.append(el("span", "sub", sub));
+  return head;
+}
+
+function renderDuplicates(main) {
+  const dups = STATE.groups.duplicates;
+  main.append(ambientHeader("Duplicates", "same URL open more than once — closing keeps the first one"));
+  if (!dups.length) { main.append(el("div", "empty", "No duplicate tabs.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  dups.forEach(d => {
+    const row = el("div", "dup-row");
+    row.append(el("span", "u", d.title || d.url));
+    row.append(el("span", "n", `×${d.count}`));
+    const btn = el("button", "btn danger", `Close ${d.count - 1} extra${d.count - 1 > 1 ? "s" : ""}`);
+    btn.onclick = () => closeDupes(d);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function renderLocalhost(main) {
+  const list = STATE.groups.localhost;
+  main.append(ambientHeader("Localhost", "your dev servers"));
+  if (!list.length) { main.append(el("div", "empty", "No localhost tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(lt => {
+    const t = tabByKey(lt.key); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n mono", `:${lt.port}`));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function renderHomepages(main) {
+  const list = STATE.groups.homepages;
+  main.append(ambientHeader("Homepages", "always open anyway"));
+  if (!list.length) { main.append(el("div", "empty", "No homepage tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n", t.homepage_label));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
 
 // F13 — guided first win. The note -> verdict -> green-window -> close loop is
 // only learnable by osmosis otherwise, so a stranger gets a live 3-step
@@ -619,59 +826,6 @@ function celebrateFirstWin(card) {
   const sub = card.querySelector(".fw-sub");
   if (sub) sub.textContent = "— you've got the loop. 🎉";
   setTimeout(dismissFirstWin, 2400);
-}
-
-function renderSpecialPanels() {
-  const wrap = el("div", "panels");
-  const g = STATE.groups;
-  const mk = (title, tag, count) => {
-    const p = el("details", "panel");
-    const s = el("summary");
-    s.append(el("span", null, title));
-    s.append(el("span", "tag", tag));
-    s.append(el("span", "chip-count", String(count)));
-    p.append(s);
-    return p;
-  };
-  if (g.duplicates.length) {
-    const p = mk("Duplicates", "same URL open more than once — closing keeps the first one", g.duplicates.length);
-    p.open = true;
-    const b = el("div", "body");
-    g.duplicates.forEach(d => {
-      const row = el("div", "dup-row");
-      row.append(el("span", "u", d.title || d.url));
-      row.append(el("span", "n", `×${d.count}`));
-      const btn = el("button", "btn danger", `Close ${d.count - 1} extra${d.count-1>1?"s":""}`);
-      btn.onclick = () => closeDupes(d);
-      row.append(btn); b.append(row);
-    });
-    p.append(b); wrap.append(p);
-  }
-  if (g.localhost.length) {
-    const p = mk("Localhost", "your dev servers", g.localhost.length);
-    const b = el("div", "body");
-    g.localhost.forEach(lt => {
-      const t = tabByKey(lt.key); if (!t) return;
-      const row = el("div", "dup-row");
-      row.append(el("span", "n mono", `:${lt.port}`));
-      const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
-      row.append(btn); b.append(row);
-    });
-    p.append(b); wrap.append(p);
-  }
-  if (g.homepages.length) {
-    const p = mk("Homepages", "always open anyway", g.homepages.length);
-    const b = el("div", "body");
-    g.homepages.forEach(k => {
-      const t = tabByKey(k); if (!t) return;
-      const row = el("div", "dup-row");
-      row.append(el("span", "n", t.homepage_label));
-      const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
-      row.append(btn); b.append(row);
-    });
-    p.append(b); wrap.append(p);
-  }
-  return wrap;
 }
 
 // F12: remembered splits are demoted from a top panel to a quiet one-line link
@@ -991,9 +1145,8 @@ async function setVerdict(t, verdict, date) {
 // Switch to Windows view and scroll the named window into view, expanded.
 function jumpToWindow(window_id) {
   VIEW = "windows";
-  document.querySelectorAll(".views button[data-view]").forEach(x => x.classList.toggle("on", x.dataset.view === "windows"));
   COLLAPSED.delete("win:" + window_id); saveCollapsed();
-  render();
+  render();   // re-renders the sidebar highlight + the Windows list
   const head = document.querySelector(`.win-head[data-winid="${cssEsc(String(window_id))}"]`);
   if (head) head.scrollIntoView({ behavior: "smooth", block: "center" });
 }
@@ -1257,12 +1410,7 @@ function syncCollapseAllLabel() {
   link.textContent = allCollapsed ? "Expand all" : "Collapse all";
 }
 
-$(".views").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-view]"); if (!b) return;
-  VIEW = b.dataset.view;
-  document.querySelectorAll(".views button[data-view]").forEach(x => x.classList.toggle("on", x === b));
-  render();
-});
+// (View switching lives on each sidebar item's onclick, wired in renderSidebar.)
 $("#density").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-density]"); if (!b) return;
   DENSITY = b.dataset.density; localStorage.setItem("le_density", DENSITY);
@@ -1277,5 +1425,6 @@ window.addEventListener("pagehide", () => {
 });
 
 document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x.dataset.density === DENSITY));
+renderSidebar();   // paint the source list + spool picker before the first extract lands
 load();
 </script>

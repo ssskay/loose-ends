@@ -71,8 +71,10 @@ class TestF14Renames(UICopyTest):
         self.assertAbsent('"Unclustered"')            # no visible label (code var stays)
 
     def test_done_log_tab_is_done(self):
-        self.assertPresent('data-view="done">Done<')
+        # the view label lives in the sidebar source list (Batch 3), built in JS
+        self.assertPresent('["done","Done"]')
         self.assertAbsent(">Done log<")
+        self.assertAbsent('data-view="done">Done log')
 
     def test_hover_jump_arrow_affordance(self):
         self.assertPresent("jump-arrow")
@@ -100,6 +102,57 @@ class TestF15HeaderDiet(UICopyTest):
         self.assertAbsent('class="btn" id="collapse-all"')
         self.assertPresent("makeCollapseLink")
         self.assertPresent("linkbtn")
+
+
+class TestBatch3Theme(UICopyTest):
+    def test_accent_replaces_yarn(self):
+        self.assertPresent("--accent:")
+        self.assertPresent("--accent-soft")
+        self.assertAbsent("--yarn")
+        self.assertAbsent("var(--yarn)")
+
+    def test_native_control_plumbing(self):
+        self.assertPresent("color-scheme: light dark")
+        self.assertPresent("accent-color: var(--accent)")
+
+    def test_spool_presets_and_default_denim(self):
+        for spool in ("denim", "thread", "violet", "rose", "terracotta"):
+            self.assertPresent(f'data-spool="{spool}"')
+        self.assertPresent("le_spool")
+        self.assertPresent('|| "denim"')          # boot default before first paint
+
+    def test_semantic_colors_never_themed(self):
+        # green/amber must not be pulled into any spool block
+        for spool in ("denim", "thread", "violet", "rose", "terracotta"):
+            self.assertAbsent(f'[data-spool="{spool}"] {{ --green')
+            self.assertAbsent(f'[data-spool="{spool}"] {{ --amber')
+
+
+class TestBatch3Sidebar(UICopyTest):
+    def test_sidebar_supersedes_top_tabs_and_panels(self):
+        self.assertPresent('class="sidebar"')
+        self.assertPresent("side-item")
+        self.assertPresent("renderSidebar")
+        # old top view tab bar and top panel builder are gone
+        self.assertAbsent('class="views"')
+        self.assertAbsent("renderSpecialPanels")
+
+    def test_ambient_groups_are_sidebar_sources(self):
+        self.assertPresent("renderDuplicates")
+        self.assertPresent("renderLocalhost")
+        self.assertPresent("renderHomepages")
+
+
+class TestBatch3MacNative(UICopyTest):
+    def test_translucent_toolbar_and_reduced_motion(self):
+        self.assertPresent("backdrop-filter")
+        self.assertPresent("prefers-reduced-motion")
+        self.assertPresent("focus-visible")
+
+    def test_no_sf_symbols(self):
+        # SF Symbols are Apple-app-only; the web UI must not embed them.
+        self.assertAbsent("SF Symbols")
+        self.assertAbsent("sf-symbol")
 
 
 if __name__ == "__main__":
