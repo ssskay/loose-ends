@@ -215,6 +215,12 @@
     font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50;
   }
   .toast.show { opacity: 1; }
+  .toast.actionable { pointer-events: auto; }
+  .toast-action {
+    background: none; border: 0; color: var(--yarn); font: inherit; font-size: 13px;
+    font-weight: 600; cursor: pointer; padding: 0 2px; margin-left: 8px;
+  }
+  .toast-action:hover { text-decoration: underline; }
 </style>
 
 <header>
@@ -267,8 +273,23 @@ const VERDICTS = [
 function saveCollapsed() { localStorage.setItem("le_collapsed", JSON.stringify([...COLLAPSED])); }
 
 function toast(msg) {
-  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  const t = $("#toast"); t.textContent = msg;
+  t.classList.remove("actionable"); t.classList.add("show");
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+// A toast that stays a beat longer and offers one click-through action (Undo,
+// jump-to-view, etc.). The action fires once, then the toast dismisses.
+function toastAction(msg, actionLabel, fn, ms = 5000) {
+  const t = $("#toast");
+  t.textContent = "";
+  t.append(document.createTextNode(msg));
+  const b = el("button", "toast-action", actionLabel);
+  b.onclick = () => { clearTimeout(t._h); t.classList.remove("show", "actionable"); fn(); };
+  t.append(b);
+  t.classList.add("show", "actionable");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show", "actionable"), ms);
 }
 
 async function api(path, body) {
@@ -446,6 +467,25 @@ function renderSpecialPanels() {
     });
     p.append(b); wrap.append(p);
   }
+  if (VIEW === "topics" && STATE.splits && STATE.splits.length) {
+    const p = mk("Remembered splits", "tabs you moved out of a topic — unmake to put one back", STATE.splits.length);
+    const b = el("div", "body");
+    STATE.splits.forEach(s => {
+      const row = el("div", "dup-row");
+      const seed = el("span", "n", s.seed_titleized);
+      const arrow = el("span", "n", "↛");
+      const title = el("span", "u", s.title);
+      row.append(seed); row.append(arrow); row.append(title);
+      const btn = el("button", "btn", "Unmake"); btn.style.marginLeft = "auto";
+      btn.title = "Put this tab back in “" + s.seed_titleized + "”";
+      btn.onclick = async () => {
+        await api("/api/unsplit", { seed: s.seed_label, key: s.tab_key });
+        toast("Split unmade"); load();
+      };
+      row.append(btn); b.append(row);
+    });
+    p.append(b); wrap.append(p);
+  }
   return wrap;
 }
 
@@ -614,8 +654,8 @@ function tabCard(t, ctx) {
 function mkCurDot() { const d = el("span", "curdot"); d.title = "The active tab in its window — what you'd see if you switched to it"; return d; }
 
 function mkSplit(ctx, t) {
-  const sp = el("button", "split", "split out");
-  sp.title = "This tab doesn't belong in this topic — pull it out (remembered)";
+  const sp = el("button", "split", "not this topic");
+  sp.title = "This tab doesn't belong in this topic — move it out (remembered, undoable)";
   sp.onclick = () => splitTab(ctx.seed, t);
   return sp;
 }
@@ -685,7 +725,23 @@ function cssEsc(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : s.repla
 async function splitTab(seed, t) {
   const gram = seed.id.replace(/^seed:/, "");
   await api("/api/split", { seed: gram, key: t.key });
-  toast("Split remembered"); load();
+  await load();                       // re-cluster so the tab lands in its new home
+  const dest = destinationOf(t.key);  // ...then tell the user WHERE it went
+  toastAction(`Moved to ${dest}`, "Undo", () => unsplitTab(gram, t.key));
+}
+
+async function unsplitTab(gram, key) {
+  await api("/api/unsplit", { seed: gram, key });
+  await load();
+  toast("Back in the topic");
+}
+
+// Where a key lives now, for the "Moved to X" toast after a split.
+function destinationOf(key) {
+  const c = (STATE.clusters || []).find(c => c.tab_keys.includes(key));
+  if (c) return c.label;
+  if ((STATE.unclustered || []).includes(key)) return "Unclustered";
+  return "elsewhere";
 }
 
 async function closeWindow(w) {

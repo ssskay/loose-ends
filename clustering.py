@@ -132,7 +132,7 @@ def cluster_tabs(tabs, min_df=2, splits=None):
                 claimed[k] = cid
             clusters.append({
                 "id": cid,
-                "label": _titleize(gram),
+                "label": titleize(gram),
                 "kind": "seed",
                 "tab_keys": members,
             })
@@ -169,5 +169,5 @@ def cluster_tabs(tabs, min_df=2, splits=None):
     return clusters, unclustered
 
 
-def _titleize(gram):
+def titleize(gram):
     return " ".join(w.capitalize() for w in gram.split())

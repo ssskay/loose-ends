@@ -10,6 +10,7 @@ Endpoints:
   POST /api/note        -> {url, title, note}
   POST /api/verdict     -> {url, title, verdict, date?}
   POST /api/split       -> {seed, key}
+  POST /api/unsplit     -> {seed, key}   (unmake a remembered split)
   POST /api/close       -> {type: window|dupes|tab, confirm:true, ...}
   GET  /api/done-log    -> archived "done" entries
 
@@ -26,7 +27,7 @@ import closer
 import focuser
 import store
 from applog import logger
-from clustering import cluster_tabs
+from clustering import cluster_tabs, titleize
 from extractor import SafariUnavailable, extract_tabs
 from keys import (
     classify_category, homepage_label, is_missing_url, localhost_port,
@@ -151,6 +152,20 @@ def build_payload(conn):
                    if t["key"] not in homepage_set and t["key"] not in localhost_set]
     clusters, unclustered = cluster_tabs(clusterable, splits=store.get_splits(conn))
 
+    # Remembered splits, for the review/unmake panel. Overlay the live title
+    # when the split tab is still open; fall back to the stored title or key.
+    splits = []
+    for s in store.get_splits_list(conn):
+        live = tabs.get(s["tab_key"])
+        title = (live["title"] if live else "") or s["title"] or s["tab_key"]
+        splits.append({
+            "seed_label": s["seed_label"],
+            "seed_titleized": titleize(s["seed_label"]),
+            "tab_key": s["tab_key"],
+            "title": title,
+            "present": live is not None,
+        })
+
     return {
         "counts": {"windows": len(window_list), "tabs": len(tab_list)},
         "tabs": tabs,
@@ -158,6 +173,7 @@ def build_payload(conn):
         "windows": window_list,
         "clusters": clusters,
         "unclustered": unclustered,
+        "splits": splits,
         "groups": {
             "homepages": homepage_keys,
             "localhost": localhost_tabs,
@@ -253,6 +269,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not seed or not key:
                     return self._send_json({"error": "seed and key required"}, status=400)
                 store.add_split(conn, seed, key)
+                return self._send_json({"ok": True})
+
+            if path == "/api/unsplit":
+                seed = (data.get("seed") or "").strip()
+                key = (data.get("key") or "").strip()
+                if not seed or not key:
+                    return self._send_json({"error": "seed and key required"}, status=400)
+                store.remove_split(conn, seed, key)
                 return self._send_json({"ok": True})
 
             if path == "/api/focus":

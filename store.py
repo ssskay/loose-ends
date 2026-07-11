@@ -176,6 +176,34 @@ def add_split(conn, seed_label, tab_key_str):
     logger.info("split: seed=%r tab=%s", seed_label, tab_key_str)
 
 
+def remove_split(conn, seed_label, tab_key_str):
+    conn.execute(
+        "DELETE FROM splits WHERE seed_label = ? AND tab_key = ?",
+        (seed_label, tab_key_str),
+    )
+    conn.commit()
+    logger.info("unsplit: seed=%r tab=%s", seed_label, tab_key_str)
+
+
 def get_splits(conn):
     rows = conn.execute("SELECT seed_label, tab_key FROM splits").fetchall()
     return {(r["seed_label"], r["tab_key"]) for r in rows}
+
+
+def get_splits_list(conn):
+    """Remembered splits for the review panel, newest-looking-up title we have.
+
+    Title comes from tab_state if we ever stored one for that key; the live
+    payload overlays the currently-open title on top when the tab is still open.
+    """
+    rows = conn.execute(
+        """SELECT s.seed_label AS seed_label, s.tab_key AS tab_key,
+                  ts.title AS title
+           FROM splits s LEFT JOIN tab_state ts ON ts.key = s.tab_key
+           ORDER BY s.seed_label, s.tab_key"""
+    ).fetchall()
+    return [
+        {"seed_label": r["seed_label"], "tab_key": r["tab_key"],
+         "title": r["title"] or ""}
+        for r in rows
+    ]
