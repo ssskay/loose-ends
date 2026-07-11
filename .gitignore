@@ -1,0 +1,10 @@
+# local runtime state — never commit a user's tabs, notes, or logs
+loose-ends.db
+loose-ends.db-journal
+logs/*.log
+logs/*.out
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
