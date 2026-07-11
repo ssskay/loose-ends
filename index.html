@@ -1255,7 +1255,7 @@ function clusterLabelOf(key) {
 // Group a bucket's tabs by their topic cluster — clusters ARE projects in act
 // mode. Keep STATE.clusters order; ungrouped tabs fall to the end.
 function groupByCluster(list) {
-  const UNGROUPED = " ";
+  const UNGROUPED = Symbol("ungrouped");
   const byLabel = new Map();
   list.forEach(t => {
     const k = clusterLabelOf(t.key) || UNGROUPED;
