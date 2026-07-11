@@ -1,8 +1,12 @@
 # local runtime state — never commit a user's tabs, notes, or logs
 loose-ends.db
 loose-ends.db-journal
+loose-ends.db.backup*
 logs/*.log
 logs/*.out
+
+# macOS
+.DS_Store
 
 # python
 __pycache__/

@@ -104,6 +104,39 @@ Sources: [MDN chrome_url_overrides compatibility](https://developer.mozilla.org/
 
 ---
 
+## Addendum (July 11, post-revision review) — F11/F12: system concepts wearing user clothes
+
+Sara's read of the revised build: "Safari order vs Closeable first" and "Remembered splits" still don't make sense to her. Root cause: both are system concepts (a sort mode; a persistence memory) surfaced as primary UI. New rule for every control: **if the label needs a tooltip to be understood, redesign the control, don't write the tooltip.**
+
+### F11 — Kill the sort toggle entirely
+
+- Remove "Safari order / Closeable first" from the header. Order is ALWAYS Safari order (stable, matches what she sees in Safari).
+- Replace with a pinned **"Ready to close" shelf**: in Windows view, when ≥1 window is fully settled, those windows render in a green-tinted section at the very top (the existing ready-banner merges into it as its header). No mode, no choice — wins float up automatically, everything else stays put.
+- Topics view loses sorting altogether (clusters are already biggest-first, that's fine).
+- Delete `SORT`, `le_sort`, `readyCompare` reordering paths — less code, fewer states.
+
+### F12 — Demote "Remembered splits" to a footnote
+
+- The toast Undo already covers the misclick moment; the panel is for the rare archaeology case.
+- Remove it from the top panels. Instead: a quiet one-line link at the BOTTOM of Topics view, only when splits exist: "N tabs pulled out of topics — review". Clicking expands the list inline (row: tab title · was in [topic] · "put back").
+- Rename everywhere: "Remembered splits" → "Pulled out of topics". Never say "split" in UI copy again; it stays a code term.
+
+### 📋 CC prompt for the addendum
+
+```
+Read the Addendum in DESIGN_AUDIT_2026-07-11.md (F11, F12) — implement both.
+F11: delete the sort toggle and all SORT/le_sort/readyCompare reorder paths;
+Windows view gets a pinned green "Ready to close" section at top (merges the
+ready banner) whenever any window is fully settled; everything else keeps
+Safari order. F12: remove the Remembered-splits top panel; add a bottom-of-
+Topics one-line link "N tabs pulled out of topics — review" that expands
+inline with per-row "put back"; purge the word "split" from all UI copy.
+Keep guardrails (zero deps, one file, confirmed closes, logging). Done
+check: header has only views + density + refresh; a settled window appears
+in the green shelf without touching any control; pulling a tab out of a
+topic and putting it back works entirely from toast + footnote link.
+```
+
 ## 📋 Paste-ready Claude Code prompt (fix batch + To dos)
 
 ```

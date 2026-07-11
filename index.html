@@ -119,16 +119,42 @@
   .cluster-head .meter { margin-left: auto; }
   .cluster-head .n { margin-left: 10px; }
 
+  /* Muted informational banner, shown only when NO window is ready yet. */
   .ready-banner {
     display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 14px;
     border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--card);
     font-size: 13.5px; box-shadow: var(--shadow);
   }
-  .ready-banner.some { border-color: var(--green); background: var(--green-soft); }
-  .ready-banner .rb-n { font-weight: 600; color: var(--green); }
-  .ready-banner .rb-link { margin-left: auto; font-size: 12.5px; color: var(--muted-ink);
-    background: none; border: 1px solid var(--line-2); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
-  .ready-banner .rb-link:hover { border-color: var(--yarn); color: var(--yarn); }
+
+  /* Pinned green "Ready to close" shelf at the top of Windows view. Its header
+     row is the merged ready-banner; the settled window cards live inside it. */
+  .ready-shelf {
+    border: 1px solid var(--green); border-radius: var(--radius); background: var(--green-soft);
+    padding: 10px 12px 2px; margin-bottom: 22px;
+  }
+  .ready-shelf-head {
+    display: flex; align-items: baseline; gap: 7px; font-size: 13.5px;
+    color: var(--green); padding: 2px 4px 10px;
+  }
+  .ready-shelf-head .rs-n { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .ready-shelf .win-head { background: var(--card); }
+
+  /* F12: "pulled out of topics" footnote at the bottom of Topics view. */
+  .pulled-foot { margin-top: 34px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .pulled-link {
+    background: none; border: 0; color: var(--muted-ink); font-size: 12.5px; cursor: pointer;
+    padding: 4px 2px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pulled-link::before { content: "▸"; font-size: 10px; transition: transform .15s; }
+  .pulled-link.open::before { transform: rotate(90deg); }
+  .pulled-link:hover { color: var(--yarn); }
+  .pulled-list { margin-top: 4px; }
+  .pulled-row {
+    display: flex; align-items: center; gap: 10px; padding: 8px 4px;
+    border-top: 1px solid var(--line); font-size: 13px;
+  }
+  .pulled-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .pulled-was { color: var(--muted-ink); font-size: 12px; flex: none; }
 
   /* comfortable card */
   .tab {
@@ -302,10 +328,6 @@
         <button data-density="comfortable" class="on">Comfortable</button>
         <button data-density="compact">Compact</button>
       </span>
-      <span class="seg" id="sort">
-        <button data-sort="given" class="on">Safari order</button>
-        <button data-sort="ready">Closeable first</button>
-      </span>
       <button class="btn" id="collapse-all">Collapse all</button>
       <button class="btn" id="refresh">Refresh</button>
     </span>
@@ -321,7 +343,6 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 let STATE = null;
 let VIEW = "topics";
 let DENSITY = localStorage.getItem("le_density") || "comfortable";
-let SORT = localStorage.getItem("le_sort") || "given";
 let COLLAPSED = new Set(JSON.parse(localStorage.getItem("le_collapsed") || "[]"));
 
 const VERDICTS = [
@@ -411,15 +432,6 @@ function repaintMeter(headEl, tabKeys) {
   fill.style.width = Math.round(p.ratio * 100) + "%";
   fill.classList.toggle("full", p.ready);
   m.querySelector(".meter-num").textContent = `${p.settled}/${p.total}`;
-}
-
-// Ready-to-close ordering: fully-settled first, then fewest tabs remaining
-// (you're closest to finishing them), then smaller sections (quicker wins).
-function readyCompare(aKeys, bKeys) {
-  const a = prog(aKeys), b = prog(bKeys);
-  if (a.ready !== b.ready) return a.ready ? -1 : 1;
-  if (a.remaining !== b.remaining) return a.remaining - b.remaining;
-  return a.total - b.total;
 }
 
 function playCloseSound() {
@@ -546,25 +558,37 @@ function renderSpecialPanels() {
     });
     p.append(b); wrap.append(p);
   }
-  if (VIEW === "topics" && STATE.splits && STATE.splits.length) {
-    const p = mk("Remembered splits", "tabs you moved out of a topic — unmake to put one back", STATE.splits.length);
-    const b = el("div", "body");
-    STATE.splits.forEach(s => {
-      const row = el("div", "dup-row");
-      const seed = el("span", "n", s.seed_titleized);
-      const arrow = el("span", "n", "↛");
-      const title = el("span", "u", s.title);
-      row.append(seed); row.append(arrow); row.append(title);
-      const btn = el("button", "btn", "Unmake"); btn.style.marginLeft = "auto";
-      btn.title = "Put this tab back in “" + s.seed_titleized + "”";
-      btn.onclick = async () => {
-        await api("/api/unsplit", { seed: s.seed_label, key: s.tab_key });
-        toast("Split unmade"); load();
-      };
-      row.append(btn); b.append(row);
-    });
-    p.append(b); wrap.append(p);
-  }
+  return wrap;
+}
+
+// F12: remembered splits are demoted from a top panel to a quiet one-line link
+// at the BOTTOM of Topics view. The toast Undo covers the misclick moment; this
+// is only for the rare "where did that tab go?" archaeology. The word "split"
+// stays a code term — the UI says "pulled out of topics".
+function makePulledOutFootnote() {
+  const wrap = el("div", "pulled-foot");
+  const n = STATE.splits.length;
+  const link = el("button", "pulled-link", `${n} tab${n !== 1 ? "s" : ""} pulled out of topics — review`);
+  const list = el("div", "pulled-list"); list.style.display = "none";
+  link.onclick = () => {
+    const open = list.style.display !== "none";
+    list.style.display = open ? "none" : "block";
+    link.classList.toggle("open", !open);
+  };
+  STATE.splits.forEach(s => {
+    const row = el("div", "pulled-row");
+    row.append(el("span", "pulled-title", s.title));
+    row.append(el("span", "pulled-was", "was in " + s.seed_titleized));
+    const btn = el("button", "btn", "Put back"); btn.style.marginLeft = "auto";
+    btn.title = "Put this tab back in “" + s.seed_titleized + "”";
+    btn.onclick = async () => {
+      await api("/api/unsplit", { seed: s.seed_label, key: s.tab_key });
+      toast("Back in the topic"); load();
+    };
+    row.append(btn);
+    list.append(row);
+  });
+  wrap.append(link); wrap.append(list);
   return wrap;
 }
 
@@ -576,9 +600,8 @@ function toggleSection(id, box) {
 }
 
 function renderTopics(main) {
-  let clusters = STATE.clusters;
-  if (SORT === "ready") clusters = [...clusters].sort((a, b) => readyCompare(a.tab_keys, b.tab_keys));
-  clusters.forEach(c => {
+  // Order is always biggest-cluster-first (fixed server-side) — no sort mode.
+  STATE.clusters.forEach(c => {
     const box = el("div", "cluster"); if (sectionCollapsed(c.id)) box.classList.add("collapsed");
     const head = el("div", "cluster-head"); head.dataset.cluster = c.id;
     head.append(el("span", "chev", "▾"));
@@ -607,53 +630,54 @@ function renderTopics(main) {
   }
   if (!STATE.clusters.length && !STATE.unclustered.length)
     main.append(el("div", "empty", "No open tabs to triage. You're all tied off."));
+  if (STATE.splits && STATE.splits.length) main.append(makePulledOutFootnote());
 }
 
+// Windows always stay in Safari order. The only movement is the pinned green
+// "Ready to close" shelf at the very top: any fully-settled window floats up
+// into it automatically (no sort mode, no choice). Everything else stays put.
 function renderWindows(main) {
-  let windows = STATE.windows;
-  const readyCount = windows.filter(w => prog(w.tab_keys).ready).length;
-  main.append(makeReadyBanner(readyCount, windows.length));
+  const windows = STATE.windows;   // already Safari order, server-side
+  if (!windows.length) { main.append(el("div", "empty", "No open windows.")); return; }
 
-  if (SORT === "ready") windows = [...windows].sort((a, b) => {
-    const c = readyCompare(a.tab_keys, b.tab_keys);
-    return c !== 0 ? c : (a.window_index ?? 0) - (b.window_index ?? 0);
-  });
+  const ready = windows.filter(w => prog(w.tab_keys).ready);
+  const rest  = windows.filter(w => !prog(w.tab_keys).ready);
 
-  windows.forEach(w => {
-    const id = "win:" + w.window_id;
-    const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
-    const settledNow = prog(w.tab_keys).ready;
-    const head = el("div", "win-head" + (settledNow ? " safe" : "")); head.dataset.winid = w.window_id;
-    const chev = el("span", "chev", "▾"); chev.onclick = () => toggleSection(id, box); head.append(chev);
-    const h2 = el("h2", null, `Window ${w.window_index ?? "?"}`); h2.onclick = () => toggleSection(id, box); head.append(h2);
-    head.append(el("span", "state", settledNow ? WIN_SAFE : WIN_UNSAFE));
-    head.append(el("span", "spacer"));
-    head.append(makeMeter(w.tab_keys));
-    const btn = el("button", "btn danger", "Close window…"); btn.onclick = () => closeWindow(w); head.append(btn);
-    box.append(head);
-    const body = el("div", "cluster-body");
-    w.tab_keys.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, { window: true })); });
-    box.append(body); main.append(box);
-  });
-  if (!STATE.windows.length) main.append(el("div", "empty", "No open windows."));
+  if (ready.length) {
+    const shelf = el("div", "ready-shelf");
+    const head = el("div", "ready-shelf-head");
+    head.append(el("span", "rs-n", String(ready.length)));
+    head.append(el("span", null,
+      `of ${windows.length} window${windows.length !== 1 ? "s" : ""} ready to close — every tab settled.`));
+    shelf.append(head);
+    ready.forEach(w => shelf.append(windowCard(w)));
+    main.append(shelf);
+  } else {
+    const b = el("div", "ready-banner");
+    b.append(el("span", null,
+      "No windows fully settled yet. Settle every tab in a window to make it closeable — the bars show how close each one is."));
+    main.append(b);
+  }
+
+  rest.forEach(w => main.append(windowCard(w)));
 }
 
-function makeReadyBanner(readyCount, total) {
-  const b = el("div", "ready-banner" + (readyCount ? " some" : ""));
-  if (readyCount) {
-    b.append(el("span", "rb-n", String(readyCount)));
-    b.append(el("span", null, `of ${total} windows are ready to close — every tab settled.`));
-    if (SORT !== "ready") {
-      const link = el("button", "rb-link", "Sort closeable first");
-      link.onclick = () => setSort("ready");
-      b.append(link);
-    } else {
-      b.append(el("span", "rb-link", "at the top ↑"));
-    }
-  } else {
-    b.append(el("span", null, `No windows fully settled yet. Settle every tab in a window to make it closeable — the bars show how close each one is.`));
-  }
-  return b;
+function windowCard(w) {
+  const id = "win:" + w.window_id;
+  const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
+  const settledNow = prog(w.tab_keys).ready;
+  const head = el("div", "win-head" + (settledNow ? " safe" : "")); head.dataset.winid = w.window_id;
+  const chev = el("span", "chev", "▾"); chev.onclick = () => toggleSection(id, box); head.append(chev);
+  const h2 = el("h2", null, `Window ${w.window_index ?? "?"}`); h2.onclick = () => toggleSection(id, box); head.append(h2);
+  head.append(el("span", "state", settledNow ? WIN_SAFE : WIN_UNSAFE));
+  head.append(el("span", "spacer"));
+  head.append(makeMeter(w.tab_keys));
+  const btn = el("button", "btn danger", "Close window…"); btn.onclick = () => closeWindow(w); head.append(btn);
+  box.append(head);
+  const body = el("div", "cluster-body");
+  w.tab_keys.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, { window: true })); });
+  box.append(body);
+  return box;
 }
 
 function paintVerdicts(card, t) {
@@ -857,12 +881,6 @@ function updateClusterMeter(t) {
   const c = STATE.clusters.find(c => c.tab_keys.includes(t.key));
   if (!c) return;
   repaintMeter(document.querySelector(`.cluster-head[data-cluster="${cssEsc(c.id)}"]`), c.tab_keys);
-}
-
-function setSort(mode) {
-  SORT = mode; localStorage.setItem("le_sort", mode);
-  document.querySelectorAll("#sort button").forEach(x => x.classList.toggle("on", x.dataset.sort === mode));
-  render();
 }
 
 function cssEsc(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : s.replace(/"/g, '\\"'); }
@@ -1098,10 +1116,6 @@ $("#density").addEventListener("click", (e) => {
   document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x === b));
   render();
 });
-$("#sort").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-sort]"); if (!b) return;
-  setSort(b.dataset.sort);
-});
 $("#collapse-all").onclick = () => {
   const ids = currentSectionIds();
   const allCollapsed = ids.length && ids.every(id => COLLAPSED.has(id));
@@ -1117,6 +1131,5 @@ window.addEventListener("pagehide", () => {
 });
 
 document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x.dataset.density === DENSITY));
-document.querySelectorAll("#sort button").forEach(x => x.classList.toggle("on", x.dataset.sort === SORT));
 load();
 </script>
