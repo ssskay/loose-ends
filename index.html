@@ -111,6 +111,25 @@
   .win-head.safe .state { color: var(--green); font-weight: 500; }
   .win-head .spacer { margin-left: auto; }
 
+  .meter { display: inline-flex; align-items: center; gap: 7px; flex: none; }
+  .meter-track { width: 64px; height: 5px; border-radius: 3px; background: var(--muted); overflow: hidden; }
+  .meter-fill { height: 100%; width: 0%; background: var(--yarn); border-radius: 3px; transition: width .18s; }
+  .meter-fill.full { background: var(--green); }
+  .meter-num { font-size: 12px; color: var(--muted-ink); font-variant-numeric: tabular-nums; }
+  .cluster-head .meter { margin-left: auto; }
+  .cluster-head .n { margin-left: 10px; }
+
+  .ready-banner {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 14px;
+    border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--card);
+    font-size: 13.5px; box-shadow: var(--shadow);
+  }
+  .ready-banner.some { border-color: var(--green); background: var(--green-soft); }
+  .ready-banner .rb-n { font-weight: 600; color: var(--green); }
+  .ready-banner .rb-link { margin-left: auto; font-size: 12.5px; color: var(--muted-ink);
+    background: none; border: 1px solid var(--line-2); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  .ready-banner .rb-link:hover { border-color: var(--yarn); color: var(--yarn); }
+
   /* comfortable card */
   .tab {
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
@@ -215,6 +234,10 @@
         <button data-density="comfortable" class="on">Comfortable</button>
         <button data-density="compact">Compact</button>
       </span>
+      <span class="seg" id="sort">
+        <button data-sort="given" class="on">Given order</button>
+        <button data-sort="ready">Closeable first</button>
+      </span>
       <button class="btn" id="collapse-all">Collapse all</button>
       <button class="btn" id="refresh">Refresh</button>
     </span>
@@ -230,6 +253,7 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 let STATE = null;
 let VIEW = "topics";
 let DENSITY = localStorage.getItem("le_density") || "comfortable";
+let SORT = localStorage.getItem("le_sort") || "given";
 let COLLAPSED = new Set(JSON.parse(localStorage.getItem("le_collapsed") || "[]"));
 
 const VERDICTS = [
@@ -256,6 +280,47 @@ async function api(path, body) {
 function isSettled(t) {
   if (t.verdict === "let go" || t.verdict === "done") return true;
   return !!(t.note && t.note.trim()) && !!t.verdict;
+}
+
+// How close a section (window or topic) is to being fully handled.
+function prog(tabKeys) {
+  const total = tabKeys.length;
+  const settled = tabKeys.reduce((n, k) => n + (isSettled(tabByKey(k)) ? 1 : 0), 0);
+  return { settled, total, remaining: total - settled, ratio: total ? settled / total : 0,
+           ready: total > 0 && settled === total };
+}
+
+function makeMeter(tabKeys) {
+  const p = prog(tabKeys);
+  const m = el("span", "meter");
+  m.title = `${p.settled} of ${p.total} tabs settled (noted + verdicted, or let go)`;
+  const track = el("span", "meter-track");
+  const fill = el("span", "meter-fill" + (p.ready ? " full" : ""));
+  fill.style.width = Math.round(p.ratio * 100) + "%";
+  track.append(fill);
+  m.append(track);
+  m.append(el("span", "meter-num", `${p.settled}/${p.total}`));
+  return m;
+}
+
+function repaintMeter(headEl, tabKeys) {
+  if (!headEl) return;
+  const m = headEl.querySelector(".meter"); if (!m) return;
+  const p = prog(tabKeys);
+  m.title = `${p.settled} of ${p.total} tabs settled (noted + verdicted, or let go)`;
+  const fill = m.querySelector(".meter-fill");
+  fill.style.width = Math.round(p.ratio * 100) + "%";
+  fill.classList.toggle("full", p.ready);
+  m.querySelector(".meter-num").textContent = `${p.settled}/${p.total}`;
+}
+
+// Ready-to-close ordering: fully-settled first, then fewest tabs remaining
+// (you're closest to finishing them), then smaller sections (quicker wins).
+function readyCompare(aKeys, bKeys) {
+  const a = prog(aKeys), b = prog(bKeys);
+  if (a.ready !== b.ready) return a.ready ? -1 : 1;
+  if (a.remaining !== b.remaining) return a.remaining - b.remaining;
+  return a.total - b.total;
 }
 
 function playCloseSound() {
@@ -376,12 +441,15 @@ function toggleSection(id, box) {
 }
 
 function renderTopics(main) {
-  STATE.clusters.forEach(c => {
+  let clusters = STATE.clusters;
+  if (SORT === "ready") clusters = [...clusters].sort((a, b) => readyCompare(a.tab_keys, b.tab_keys));
+  clusters.forEach(c => {
     const box = el("div", "cluster"); if (sectionCollapsed(c.id)) box.classList.add("collapsed");
-    const head = el("div", "cluster-head");
+    const head = el("div", "cluster-head"); head.dataset.cluster = c.id;
     head.append(el("span", "chev", "▾"));
     head.append(el("h2", null, c.label));
     head.append(el("span", "kind", c.kind === "seed" ? "topic" : "domain"));
+    head.append(makeMeter(c.tab_keys));
     head.append(el("span", "n", `${c.tab_keys.length} tabs`));
     head.onclick = () => toggleSection(c.id, box);
     box.append(head);
@@ -407,10 +475,19 @@ function renderTopics(main) {
 }
 
 function renderWindows(main) {
-  STATE.windows.forEach(w => {
+  let windows = STATE.windows;
+  const readyCount = windows.filter(w => prog(w.tab_keys).ready).length;
+  main.append(makeReadyBanner(readyCount, windows.length));
+
+  if (SORT === "ready") windows = [...windows].sort((a, b) => {
+    const c = readyCompare(a.tab_keys, b.tab_keys);
+    return c !== 0 ? c : (a.window_index ?? 0) - (b.window_index ?? 0);
+  });
+
+  windows.forEach(w => {
     const id = "win:" + w.window_id;
     const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
-    const settledNow = w.tab_keys.length && w.tab_keys.map(tabByKey).every(isSettled);
+    const settledNow = prog(w.tab_keys).ready;
     const head = el("div", "win-head" + (settledNow ? " safe" : "")); head.dataset.winid = w.window_id;
     const chev = el("span", "chev", "▾"); chev.onclick = () => toggleSection(id, box); head.append(chev);
     const h2 = el("h2", null, `Window ${w.window_index ?? "?"}`); h2.onclick = () => toggleSection(id, box); head.append(h2);
@@ -418,6 +495,7 @@ function renderWindows(main) {
       ? "safe to close — every tab is noted or let go"
       : "not yet — note or verdict every tab first"));
     head.append(el("span", "spacer"));
+    head.append(makeMeter(w.tab_keys));
     const btn = el("button", "btn danger", "Close window…"); btn.onclick = () => closeWindow(w); head.append(btn);
     box.append(head);
     const body = el("div", "cluster-body");
@@ -425,6 +503,24 @@ function renderWindows(main) {
     box.append(body); main.append(box);
   });
   if (!STATE.windows.length) main.append(el("div", "empty", "No open windows."));
+}
+
+function makeReadyBanner(readyCount, total) {
+  const b = el("div", "ready-banner" + (readyCount ? " some" : ""));
+  if (readyCount) {
+    b.append(el("span", "rb-n", String(readyCount)));
+    b.append(el("span", null, `of ${total} windows are ready to close — every tab noted or let go.`));
+    if (SORT !== "ready") {
+      const link = el("button", "rb-link", "Sort closeable first");
+      link.onclick = () => setSort("ready");
+      b.append(link);
+    } else {
+      b.append(el("span", "rb-link", "at the top ↑"));
+    }
+  } else {
+    b.append(el("span", null, `No windows fully settled yet. Note or let-go every tab in a window to make it closeable — the bars show how close each one is.`));
+  }
+  return b;
 }
 
 function paintVerdicts(card, t) {
@@ -536,23 +632,38 @@ async function setVerdict(t, verdict, date) {
   t.verdict = verdict; t.verdict_date = date || "";
   const card = document.querySelector(`.tab[data-key="${cssEsc(t.key)}"]`);
   if (card) paintVerdicts(card, t);          // surgical, snappy — no full re-render
-  updateWindowSafe(t);
+  // Live-update the section's progress meter, but DON'T reorder — cards
+  // jumping mid-triage is worse than a stale order until the next refresh.
+  if (VIEW === "windows") updateWindowSafe(t);
+  else if (VIEW === "topics") updateClusterMeter(t);
   const res = await api("/api/verdict", { url: t.url, title: t.title, verdict, date: date || "" });
   if (res && res.error) { toast(res.error); return; }
   if (verdict === "done") toast("Archived to your done log");
 }
 
 function updateWindowSafe(t) {
-  if (VIEW !== "windows") return;
   const w = STATE.windows.find(w => w.tab_keys.includes(t.key));
   if (!w) return;
   const head = document.querySelector(`.win-head[data-winid="${cssEsc(String(w.window_id))}"]`);
   if (!head) return;
-  const safe = w.tab_keys.length && w.tab_keys.map(tabByKey).every(isSettled);
-  head.classList.toggle("safe", !!safe);
-  head.querySelector(".state").textContent = safe
+  const p = prog(w.tab_keys);
+  head.classList.toggle("safe", p.ready);
+  head.querySelector(".state").textContent = p.ready
     ? "safe to close — every tab is noted or let go"
     : "not yet — note or verdict every tab first";
+  repaintMeter(head, w.tab_keys);
+}
+
+function updateClusterMeter(t) {
+  const c = STATE.clusters.find(c => c.tab_keys.includes(t.key));
+  if (!c) return;
+  repaintMeter(document.querySelector(`.cluster-head[data-cluster="${cssEsc(c.id)}"]`), c.tab_keys);
+}
+
+function setSort(mode) {
+  SORT = mode; localStorage.setItem("le_sort", mode);
+  document.querySelectorAll("#sort button").forEach(x => x.classList.toggle("on", x.dataset.sort === mode));
+  render();
 }
 
 function cssEsc(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : s.replace(/"/g, '\\"'); }
@@ -622,6 +733,10 @@ $("#density").addEventListener("click", (e) => {
   document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x === b));
   render();
 });
+$("#sort").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-sort]"); if (!b) return;
+  setSort(b.dataset.sort);
+});
 $("#collapse-all").onclick = () => {
   const ids = currentSectionIds();
   const allCollapsed = ids.length && ids.every(id => COLLAPSED.has(id));
@@ -632,5 +747,6 @@ $("#collapse-all").onclick = () => {
 $("#refresh").onclick = load;
 
 document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x.dataset.density === DENSITY));
+document.querySelectorAll("#sort button").forEach(x => x.classList.toggle("on", x.dataset.sort === SORT));
 load();
 </script>
