@@ -624,7 +624,11 @@ function tabCard(t, ctx) {
     noteToggle.title = "Add a why-note";
     noteToggle.onclick = () => {
       let cn = card.querySelector(".compact-note");
-      if (cn) { cn.remove(); return; }
+      if (cn) {
+        const ta = cn.querySelector("textarea");
+        if (ta && ta._flushNote) ta._flushNote();   // don't drop the last keystrokes
+        cn.remove(); return;
+      }
       cn = el("div", "compact-note"); cn.append(makeNoteArea(t, noteToggle));
       card.append(cn); cn.querySelector("textarea").focus();
     };
@@ -665,13 +669,28 @@ function makeNoteArea(t, noteToggle) {
   ta.placeholder = "why is this open? (the note is the point)";
   ta.value = t.note || "";
   if (t.note && t.note.trim()) ta.classList.add("noted");
-  let h;
+  let h, pending = false;
+  // Debounced save; `keepalive` lets a save survive the page unloading.
+  const save = (keepalive) => {
+    if (!pending) return;
+    clearTimeout(h); pending = false;
+    fetch("/api/note", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: t.url, title: t.title, note: ta.value }),
+      keepalive: !!keepalive,
+    });
+  };
   ta.addEventListener("input", () => {
     t.note = ta.value; ta.classList.toggle("noted", !!ta.value.trim());
     if (noteToggle) noteToggle.classList.toggle("has", !!ta.value.trim());
-    clearTimeout(h);
-    h = setTimeout(() => api("/api/note", { url: t.url, title: t.title, note: ta.value }), 500);
+    clearTimeout(h); pending = true;
+    h = setTimeout(save, 500);
   });
+  // Flush the debounce on any exit path: losing focus, and (via _flushNote)
+  // right before a caller removes the node. Without this the last keystrokes
+  // typed inside the 500ms window are lost.
+  ta.addEventListener("blur", () => save(false));
+  ta._flushNote = () => save(true);
   return ta;
 }
 
@@ -815,6 +834,11 @@ $("#collapse-all").onclick = () => {
   saveCollapsed(); render();
 };
 $("#refresh").onclick = load;
+
+// Closing/hiding the page flushes any note still inside its 500ms debounce.
+window.addEventListener("pagehide", () => {
+  document.querySelectorAll(".tab textarea").forEach(ta => ta._flushNote && ta._flushNote());
+});
 
 document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x.dataset.density === DENSITY));
 document.querySelectorAll("#sort button").forEach(x => x.classList.toggle("on", x.dataset.sort === SORT));
