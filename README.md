@@ -1,0 +1,121 @@
+# 🧶 Loose Ends
+
+**Intent-first window triage for Safari.** Every open window is a loose end — something Past You meant to do. This ties them off.
+
+> Inspired by **[tab-out](https://github.com/zarazhangrui/tab-out) by Zara Zhang** — the Chrome extension that turns your open tabs into a dashboard. Loose Ends is not a fork (different browser, different language, zero shared code); it's a Safari-native cousin with a different thesis. Credit where it's due: tab-out is great, and this exists because of it.
+>
+> **On Chrome? Use [tab-out](https://github.com/zarazhangrui/tab-out) — it's great.** Loose Ends exists because Safari people deserve tools too.
+
+---
+
+## Why this exists
+
+I build tools that fit how I actually work, and this project is me opening up about that. There's no B2B AI SaaS goal here. It's just: this is how I work, and this is how it could be just a bit better.
+
+Who even uses Safari? Hello — me. I'm always sad there aren't nearly as many extensions for Safari. So I build my own.
+
+Tab Out answers *"what do I have open?"* Loose Ends answers *"why is it open, and how do I close it without losing the intent?"*
+
+Every Safari window exists because Past You wanted something. The window **is** the to-do; that's why you can't close it. Loose Ends lets each tab's intent become a **note + verdict + (optional) date**, so the window can close and the intent survives.
+
+**Inventory → intent → action.**
+
+### Topics, not containers
+
+A window is just where things happened to land. Tangents open in whatever window is frontmost, and one real topic scatters across many windows. So Loose Ends clusters **topic-first and window-blind** — a "Ditto" search, an eBay listing, and a plush page cluster together even though they're in three different windows. Windows show up only as physical metadata: a small `W12` badge on each tab, and the thing you actually close.
+
+---
+
+## What it does
+
+- **Topic cards, not tab soup.** The primary view clusters your tabs by topic, window-blind. No AI — just repeated-phrase detection over your tab titles and search queries (the intent *you* typed).
+- **Why-notes.** One field per tab: why is this open? The note is the product.
+- **Verdicts.** `do` · `read` · `dated` (with a date) · `done` · `let go`. One click.
+- **Safe-to-close, by window.** In the by-window view, a window turns **green** once every tab in it is noted-and-verdicted or let-go. Green means *you* may close it — nothing is ever closed by the machine.
+- **Done log.** Marking a tab `done` archives it (title + note + date). Closing a window never deletes history. "What did I actually tie off this week?" becomes a query.
+- **Ambient groups.** Homepages (Gmail, X, YouTube), localhost dev servers with port numbers, and duplicate tabs get their own panels.
+- **Napped-tab safe.** Safari nulls a suspended tab's URL but keeps its title. Loose Ends keys notes on the URL *and* the title, so a note never vanishes when Safari naps a tab — and reattaches when it wakes.
+
+**The hard rule:** the machine never closes anything in Safari except a close you clicked and confirmed. Every close is logged to `logs/loose-ends.log`.
+
+---
+
+## Install
+
+Zero dependencies. Zero `pip install`. Python 3 (ships with macOS) and Safari — that's it.
+
+```sh
+git clone <your-clone-url> loose-ends
+cd loose-ends
+python3 serve.py
+```
+
+Then open **http://localhost:8765**.
+
+To stop it: `Ctrl-C`.
+
+### First run: the macOS Automation permission
+
+The very first time, macOS will ask whether the app running `python3` (usually **Terminal**) may control **Safari**. This is macOS doing its job, not a bug. If the dashboard shows a permission screen instead of your tabs:
+
+1. Open **System Settings → Privacy & Security → Automation**.
+2. Find **Terminal** (or whichever app you launched `python3` from).
+3. Turn **on** the switch for **Safari** underneath it.
+4. Back in the dashboard, hit **Refresh**.
+
+Full path, for reference:
+
+> **System Settings → Privacy & Security → Automation → Terminal → Safari**
+
+Loose Ends only ever *reads* your tabs on a poll (on load and when you hit Refresh — no background daemon), and only *closes* a window when you click close and confirm.
+
+---
+
+## How it's built
+
+No AI. No extension. No account. No dependencies. Runs entirely on your machine.
+
+```
+Safari ──AppleScript (read-only poll)──▶ Python stdlib server ──▶ localhost dashboard
+  ▲                                            │
+  └──AppleScript close (explicit click ──── SQLite (notes, verdicts,
+      + confirm, only ever user-initiated)     dates, done-log)
+```
+
+| File | Role |
+|------|------|
+| `serve.py` | The whole server. Python 3 stdlib only (`http.server`, `sqlite3`, `subprocess`). |
+| `index.html` | The whole UI. Vanilla JS + CSS, one file, no build step. |
+| `extractor.py` | Read-only Safari reader via `osascript`. Never touches Safari state. |
+| `closer.py` | The **only** module that closes anything — and only on a confirmed request. |
+| `clustering.py` | Window-blind topic clustering (repeated-phrase seeds → domain fallback → Unclustered). |
+| `keys.py` | URL/title hashing and classification. The napped-tab keying lives here. |
+| `store.py` | SQLite: notes, verdicts, done-log, remembered splits. |
+| `applog.py` | One logger → `logs/loose-ends.log`. |
+
+### Safari quirks it's built around
+
+1. **`URL of tab` → `missing value`** for tabs Safari has napped. The title survives, so notes key on the title as a fallback and backfill the URL when the tab wakes.
+2. **First run needs Automation permission** (see above).
+3. **No tab events** from outside Safari, so it polls on load + Refresh. Deliberately not a background daemon — this is a triage tool, not something running in your menu bar.
+
+### Tests
+
+```sh
+python3 tests/test_keys.py         # keying survives naps in both directions
+python3 tests/test_clustering.py   # the rhythm-heaven / steven-universe / ditto fixture
+```
+
+---
+
+## Not in v0 (on purpose)
+
+AI/LLM anything · auto-close · background daemons · a browser extension · accounts/sync · Chrome support · notifications.
+
+Queued for v1: **Export cluster as AI brief** — one button that turns a cluster into a markdown brief (URLs + notes + verdicts) you can paste into any AI: *"help me knock out these loose ends."* See [`QUEUED_v1-ai-brief.md`](QUEUED_v1-ai-brief.md).
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE). Loose Ends shares no code with tab-out; the credit above is gratitude, not a license obligation.
