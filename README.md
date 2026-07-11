@@ -30,11 +30,14 @@ A window is just where things happened to land. Tangents open in whatever window
 
 - **Topic cards, not tab soup.** The primary view clusters your tabs by topic, window-blind. No AI — just repeated-phrase detection over your tab titles and search queries (the intent *you* typed).
 - **Why-notes.** One field per tab: why is this open? The note is the product.
-- **Verdicts.** `do` · `read` · `dated` (with a date) · `done` · `let go`. One click.
-- **Safe-to-close, by window.** In the by-window view, a window turns **green** once every tab in it is noted-and-verdicted or let-go. Green means *you* may close it — nothing is ever closed by the machine.
-- **Done log.** Marking a tab `done` archives it (title + note + date). Closing a window never deletes history. "What did I actually tie off this week?" becomes a query.
-- **Ambient groups.** Homepages (Gmail, X, YouTube), localhost dev servers with port numbers, and duplicate tabs get their own panels.
-- **Napped-tab safe.** Safari nulls a suspended tab's URL but keeps its title. Loose Ends keys notes on the URL *and* the title, so a note never vanishes when Safari naps a tab — and reattaches when it wakes.
+- **Verdicts.** **Do · Read · Date · Done · Let go.** One click.
+- **Safe-to-close, by window.** In the Windows view, a window turns **green** once every tab in it is settled; the green ones float up into a "Ready to close" shelf at the top. Green means *you* may close it — nothing is ever closed by the machine.
+- **Four views, one loop.** **Topics** (what is all this?) → **To dos** (knock them out, bucketed by urgency + grouped by topic) → **Windows** (close what's settled) → **Done** (what you tied off).
+- **Guided first run.** A live 3-step checklist teaches the note → verdict → green-window → close loop on your *real* tabs, then disappears for good.
+- **Done log.** Marking a tab **Done** archives it (title + note + date). Closing a window never deletes history. "What did I actually tie off this week?" becomes a query.
+- **Ambient groups.** Homepages (Gmail, X, YouTube), localhost dev servers with port numbers, and duplicate tabs each get their own spot in the sidebar — "always open anyway," out of the way of real triage.
+- **Asleep-tab safe.** Safari nulls a suspended ("asleep") tab's URL but keeps its title. Loose Ends keys notes on the URL *and* the title, so a note never vanishes when Safari suspends a tab — and reattaches when it wakes.
+- **Make it yours.** A neutral Mac-native base plus a one-click **yarn-spool** accent (denim · thread teal · violet · rose · terracotta). Green (safe) and amber (urgency) never change — they mean something.
 
 **The hard rule:** the machine never closes anything in Safari except a close you clicked and confirmed. Every close is logged to `logs/loose-ends.log`.
 
@@ -69,6 +72,20 @@ Full path, for reference:
 
 Loose Ends only ever *reads* your tabs on a poll (on load and when you hit Refresh — no background daemon), and only *closes* a window when you click close and confirm.
 
+### Your data never leaves your machine
+
+There is no account, no server-you-don't-run, no telemetry, no network calls at all. Everything lives in files next to the code:
+
+- Your notes, verdicts, dates, and done-log go in a local **SQLite** file (`loose-ends.db`), which is **git-ignored** — it is never committed and never uploaded.
+- Closes are recorded to `logs/loose-ends.log`, also local and git-ignored.
+- The only thing the app talks to is your own Safari, on your own Mac, over `localhost`.
+
+So sharing this repo shares the *code*, never anyone's tabs or notes.
+
+### Sharing it with someone else
+
+Because it's zero-dependency and self-contained, "installing" for a friend is just: send them the repo (or the clone URL), and they run the same three lines above. They get their own empty `loose-ends.db` on first run. No build, no packaging, no account for them either. (A one-click browser-extension version — no Python, no permission dance — is the planned next step; see below.)
+
 ---
 
 ## How it's built
@@ -102,17 +119,25 @@ Safari ──AppleScript (read-only poll)──▶ Python stdlib server ──�
 ### Tests
 
 ```sh
+python3 -m pytest        # the whole suite (60 tests), or run one file directly:
 python3 tests/test_keys.py         # keying survives naps in both directions
 python3 tests/test_clustering.py   # the rhythm-heaven / steven-universe / ditto fixture
+python3 tests/test_settled.py      # the per-verdict "safe to close" rule
+python3 tests/test_payload.py      # dashboard payload, with a MOCKED extractor (never touches Safari)
+python3 tests/test_ui_copy.py      # guards the visible UI strings against regressions
 ```
+
+Tests never touch Safari — the extractor is mocked, so the suite is safe to run anywhere.
 
 ---
 
 ## Not in v0 (on purpose)
 
-AI/LLM anything · auto-close · background daemons · a browser extension · accounts/sync · Chrome support · notifications.
+AI/LLM anything · auto-close · background daemons · accounts/sync · notifications.
 
-Queued for v1: **Export cluster as AI brief** — one button that turns a cluster into a markdown brief (URLs + notes + verdicts) you can paste into any AI: *"help me knock out these loose ends."* See [`QUEUED_v1-ai-brief.md`](QUEUED_v1-ai-brief.md).
+**Queued for v1:** *Export cluster as AI brief* — one button that turns a cluster into a markdown brief (URLs + notes + verdicts) you can paste into any AI: *"help me knock out these loose ends."* See [`QUEUED_v1-ai-brief.md`](QUEUED_v1-ai-brief.md).
+
+**The v2 direction — a real browser extension.** No Python server, no Automation-permission dance, and (on Chrome) it can even replace your new-tab page. It reuses this UI and this window-blind clustering; only the Safari-via-AppleScript backend is swapped for the `browser.tabs` API. Chrome-first (no Apple account needed), with a Safari build once the Apple Developer license lands. Scaffold lives on the `extension-mvp` branch.
 
 ---
 
