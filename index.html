@@ -1,0 +1,485 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Loose Ends</title>
+<style>
+  :root {
+    --bg: #faf8f3; --card: #fffefb; --ink: #2b2924; --muted: #86807545;
+    --muted-ink: #7a7468; --line: #e7e1d6; --line-2: #d8d0c1;
+    --yarn: #c1543a; --yarn-soft: #f4e3dd; --green: #3f7a52; --green-soft: #e3f0e6;
+    --amber: #b07908; --shadow: 0 1px 2px #2b29240a;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #201e1b; --card: #2a2723; --ink: #ece7dd; --muted: #ffffff10;
+      --muted-ink: #a49c8e; --line: #3a352e; --line-2: #4a443b;
+      --yarn: #e07a5f; --yarn-soft: #3a2a24; --green: #7bbf8f; --green-soft: #253227;
+      --amber: #d9a441; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  code, .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+
+  header {
+    position: sticky; top: 0; z-index: 20; background: var(--bg);
+    border-bottom: 1px solid var(--line); padding: 14px 22px 0;
+  }
+  .top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 21px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  h1 .knot { color: var(--yarn); }
+  .tagline { color: var(--muted-ink); font-size: 13px; }
+  .counts { margin-left: auto; color: var(--muted-ink); font-size: 13px; }
+  .views { display: flex; gap: 2px; margin-top: 12px; }
+  .views button {
+    background: none; border: 0; border-bottom: 2px solid transparent;
+    color: var(--muted-ink); font-size: 14px; padding: 6px 12px 9px; cursor: pointer;
+  }
+  .views button.on { color: var(--ink); border-bottom-color: var(--yarn); }
+  .actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+  button.btn {
+    background: var(--card); color: var(--ink); border: 1px solid var(--line-2);
+    border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+  }
+  button.btn:hover { border-color: var(--yarn); }
+  button.btn:active { transform: scale(0.98); }
+  button.btn.danger:hover { border-color: var(--yarn); color: var(--yarn); }
+
+  main { padding: 20px 22px 80px; max-width: 1040px; margin: 0 auto; }
+
+  .panels { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+  .panel {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .panel > summary {
+    list-style: none; cursor: pointer; padding: 12px 16px; font-size: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .panel > summary::-webkit-details-marker { display: none; }
+  .panel .tag { font-size: 12px; color: var(--muted-ink); }
+  .panel .body { padding: 4px 16px 14px; border-top: 1px solid var(--line); }
+  .chip-count {
+    background: var(--muted); color: var(--muted-ink); border-radius: 20px;
+    padding: 1px 9px; font-size: 12px; margin-left: auto;
+  }
+
+  .cluster { margin-bottom: 26px; }
+  .cluster-head { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 10px; }
+  .cluster-head h2 { font-size: 17px; font-weight: 600; margin: 0; }
+  .cluster-head .kind {
+    font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase;
+    color: var(--muted-ink); border: 1px solid var(--line-2); border-radius: 5px; padding: 1px 6px;
+  }
+  .cluster-head .n { color: var(--muted-ink); font-size: 13px; }
+
+  .win-head {
+    display: flex; align-items: center; gap: 12px; margin: 0 2px 10px;
+    padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--card);
+  }
+  .win-head.safe { background: var(--green-soft); border-color: var(--green); }
+  .win-head h2 { font-size: 16px; font-weight: 600; margin: 0; }
+  .win-head .state { font-size: 12.5px; color: var(--muted-ink); }
+  .win-head.safe .state { color: var(--green); font-weight: 500; }
+  .win-head .spacer { margin-left: auto; }
+
+  .tab {
+    display: grid; grid-template-columns: 1fr; gap: 8px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+    padding: 12px 14px; margin-bottom: 8px; box-shadow: var(--shadow);
+  }
+  .tab .line1 { display: flex; align-items: baseline; gap: 8px; }
+  .tab .wbadge {
+    font-family: "SF Mono", ui-monospace, monospace; font-size: 11px; color: var(--muted-ink);
+    background: var(--muted); border-radius: 5px; padding: 1px 6px; flex: none;
+  }
+  .tab .title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab .title a { text-decoration: none; }
+  .tab .title a:hover { text-decoration: underline; }
+  .tab .cat {
+    font-size: 11px; color: var(--muted-ink); border: 1px solid var(--line-2);
+    border-radius: 5px; padding: 0 6px; flex: none;
+  }
+  .tab .napped { color: var(--amber); font-size: 11px; flex: none; }
+  .tab .url { color: var(--muted-ink); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tab textarea {
+    width: 100%; resize: vertical; min-height: 34px; font: inherit; font-size: 13.5px;
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--bg);
+    color: var(--ink);
+  }
+  .tab textarea:focus { outline: none; border-color: var(--yarn); }
+  .tab textarea.noted { background: var(--card); border-color: var(--line-2); }
+
+  .verdicts { display: flex; gap: 5px; flex-wrap: wrap; }
+  .verdict {
+    font-size: 12.5px; border: 1px solid var(--line-2); background: var(--card);
+    color: var(--muted-ink); border-radius: 20px; padding: 3px 11px; cursor: pointer;
+  }
+  .verdict:hover { border-color: var(--yarn); }
+  .verdict.on { background: var(--yarn); border-color: var(--yarn); color: #fff; }
+  .verdict.on.letgo { background: var(--muted-ink); border-color: var(--muted-ink); }
+  .verdict.on.done { background: var(--green); border-color: var(--green); }
+  .datefield { font: inherit; font-size: 12.5px; border: 1px solid var(--line-2);
+    border-radius: 8px; padding: 2px 6px; background: var(--card); color: var(--ink); }
+  .split { margin-left: auto; font-size: 12px; color: var(--muted-ink); background: none;
+    border: 0; cursor: pointer; }
+  .split:hover { color: var(--yarn); }
+
+  .dup-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+  .dup-row:first-child { border-top: 0; }
+  .dup-row .u { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .dup-row .n { color: var(--muted-ink); font-size: 12.5px; flex: none; }
+
+  .empty { color: var(--muted-ink); text-align: center; padding: 60px 20px; }
+  .perm { border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--card);
+    padding: 20px 22px; max-width: 640px; margin: 40px auto; box-shadow: var(--shadow); }
+  .perm h2 { margin-top: 0; font-size: 18px; }
+  .perm ol { padding-left: 20px; line-height: 1.9; }
+  .perm code { background: var(--muted); padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+  .log-entry { border-top: 1px solid var(--line); padding: 10px 2px; }
+  .log-entry:first-child { border-top: 0; }
+  .log-entry .lt { font-weight: 500; }
+  .log-entry .lm { color: var(--muted-ink); font-size: 12.5px; }
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 20px;
+    font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+
+<header>
+  <div class="top">
+    <h1><span class="knot">&#10022;</span> Loose Ends</h1>
+    <span class="tagline">why is it open, and how do I close it without losing the intent?</span>
+    <span class="counts" id="counts"></span>
+  </div>
+  <div class="views">
+    <button data-view="topics" class="on">Topics</button>
+    <button data-view="windows">Windows</button>
+    <button data-view="done">Done log</button>
+    <span class="actions">
+      <button class="btn" id="refresh">Refresh</button>
+    </span>
+  </div>
+</header>
+
+<main id="main"><div class="empty">Loading your open windows&hellip;</div></main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+let STATE = null;
+let VIEW = "topics";
+
+const VERDICTS = [["do","Do"],["read","Read"],["dated","Dated"],["done","Done"],["let go","Let go"]];
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+async function api(path, body) {
+  const opt = body ? { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) } : {};
+  const r = await fetch(path, opt);
+  return r.json();
+}
+
+function isSettled(t) {
+  if (t.verdict === "let go" || t.verdict === "done") return true;
+  return !!(t.note && t.note.trim()) && !!t.verdict;
+}
+
+// A short, warm pluck — our own close sound, not a borrowed one.
+function playCloseSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(523, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(784, ctx.currentTime + 0.09);
+    g.gain.setValueAtTime(0.14, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.22);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.24);
+  } catch (e) { /* audio optional */ }
+}
+
+async function load() {
+  $("#main").innerHTML = '<div class="empty">Reading Safari&hellip;</div>';
+  let data;
+  try { data = await api("/api/tabs"); }
+  catch (e) { $("#main").innerHTML = '<div class="empty">Could not reach the server.</div>'; return; }
+  if (data.error === "safari_unavailable") { renderPermission(data.detail); return; }
+  STATE = data;
+  $("#counts").textContent = `${data.counts.tabs} tabs · ${data.counts.windows} windows`;
+  render();
+}
+
+function renderPermission(detail) {
+  STATE = null;
+  $("#counts").textContent = "";
+  const m = $("#main");
+  m.innerHTML = "";
+  const box = el("div", "perm");
+  box.append(el("h2", null, "Let Loose Ends read your Safari windows"));
+  const p = el("p"); p.style.color = "var(--muted-ink)";
+  p.textContent = "This is macOS asking permission the first time — not a bug. Loose Ends only reads your tabs (and only closes a window when you click close). Grant it once:";
+  box.append(p);
+  const ol = el("ol");
+  [
+    "Open System Settings → Privacy & Security → Automation.",
+    "Find Terminal (or whichever app is running python3).",
+    "Turn on the switch for Safari underneath it.",
+    "Come back and hit Refresh.",
+  ].forEach(step => ol.append(el("li", null, step)));
+  box.append(ol);
+  const path = el("p"); path.innerHTML = 'Full path: <code>System Settings → Privacy &amp; Security → Automation → Terminal → Safari</code>';
+  box.append(path);
+  if (detail) { const d = el("p"); d.style.color = "var(--muted-ink)"; d.style.fontSize = "12.5px"; d.textContent = "macOS said: " + detail; box.append(d); }
+  const btn = el("button", "btn", "Refresh"); btn.onclick = load;
+  box.append(btn);
+  m.append(box);
+}
+
+function render() {
+  if (!STATE) return;
+  const main = $("#main"); main.innerHTML = "";
+  if (VIEW === "done") return renderDone(main);
+
+  main.appendChild(renderSpecialPanels());
+  if (VIEW === "topics") renderTopics(main);
+  else renderWindows(main);
+}
+
+function tabByKey(k) { return STATE.tabs[k]; }
+
+function renderSpecialPanels() {
+  const wrap = el("div", "panels");
+  const g = STATE.groups;
+
+  if (g.duplicates.length) {
+    const p = el("details", "panel"); p.open = true;
+    const s = el("summary"); s.append(el("span", null, "Duplicates"));
+    s.append(el("span", "tag", "same URL open more than once — keep one, close the rest"));
+    s.append(el("span", "chip-count", String(g.duplicates.length)));
+    p.append(s);
+    const b = el("div", "body");
+    g.duplicates.forEach(d => {
+      const row = el("div", "dup-row");
+      row.append(el("span", "u", d.title || d.url));
+      row.append(el("span", "n", `×${d.count}`));
+      const btn = el("button", "btn danger", `Close ${d.count - 1} extra${d.count-1>1?"s":""}`);
+      btn.onclick = () => closeDupes(d);
+      row.append(btn);
+      b.append(row);
+    });
+    p.append(b); wrap.append(p);
+  }
+
+  if (g.localhost.length) {
+    const p = el("details", "panel");
+    const s = el("summary"); s.append(el("span", null, "Localhost"));
+    s.append(el("span", "tag", "your dev servers"));
+    s.append(el("span", "chip-count", String(g.localhost.length)));
+    p.append(s);
+    const b = el("div", "body");
+    g.localhost.forEach(lt => {
+      const t = tabByKey(lt.key); if (!t) return;
+      const row = el("div", "dup-row");
+      row.append(el("span", "n mono", `:${lt.port}`));
+      row.append(el("span", "u", t.title || t.url));
+      b.append(row);
+    });
+    p.append(b); wrap.append(p);
+  }
+
+  if (g.homepages.length) {
+    const p = el("details", "panel");
+    const s = el("summary"); s.append(el("span", null, "Homepages"));
+    s.append(el("span", "tag", "ambient — not really intents"));
+    s.append(el("span", "chip-count", String(g.homepages.length)));
+    p.append(s);
+    const b = el("div", "body");
+    g.homepages.forEach(k => {
+      const t = tabByKey(k); if (!t) return;
+      const row = el("div", "dup-row");
+      row.append(el("span", "n", t.homepage_label));
+      row.append(el("span", "u", t.title || t.url));
+      b.append(row);
+    });
+    p.append(b); wrap.append(p);
+  }
+  return wrap;
+}
+
+function renderTopics(main) {
+  const clusters = STATE.clusters;
+  clusters.forEach(c => {
+    const box = el("div", "cluster");
+    const head = el("div", "cluster-head");
+    head.append(el("h2", null, c.label));
+    head.append(el("span", "kind", c.kind === "seed" ? "topic" : "domain"));
+    head.append(el("span", "n", `${c.tab_keys.length} tabs`));
+    box.append(head);
+    c.tab_keys.forEach(k => { const t = tabByKey(k); if (t) box.append(tabCard(t, { seed: c })); });
+    main.append(box);
+  });
+
+  if (STATE.unclustered.length) {
+    const box = el("div", "cluster");
+    const head = el("div", "cluster-head");
+    head.append(el("h2", null, "Unclustered"));
+    head.append(el("span", "n", `${STATE.unclustered.length} tabs — no shared topic yet`));
+    box.append(head);
+    STATE.unclustered.forEach(k => { const t = tabByKey(k); if (t) box.append(tabCard(t, {})); });
+    main.append(box);
+  }
+
+  if (!clusters.length && !STATE.unclustered.length)
+    main.append(el("div", "empty", "No open tabs to triage. You're all tied off."));
+}
+
+function renderWindows(main) {
+  STATE.windows.forEach(w => {
+    const settledNow = w.tab_keys.map(tabByKey).every(isSettled) && w.tab_keys.length;
+    const head = el("div", "win-head" + (settledNow ? " safe" : ""));
+    head.append(el("h2", null, `Window ${w.window_index ?? "?"}`));
+    head.append(el("span", "state", settledNow
+      ? "safe to close — every tab is noted or let go"
+      : "not yet — note or verdict every tab first"));
+    const sp = el("span", "spacer"); head.append(sp);
+    const btn = el("button", "btn danger", "Close window…");
+    btn.onclick = () => closeWindow(w);
+    head.append(btn);
+    main.append(head);
+    w.tab_keys.forEach(k => { const t = tabByKey(k); if (t) main.append(tabCard(t, { window: true })); });
+  });
+  if (!STATE.windows.length) main.append(el("div", "empty", "No open windows."));
+}
+
+function tabCard(t, ctx) {
+  const card = el("div", "tab");
+
+  const l1 = el("div", "line1");
+  l1.append(el("span", "wbadge", "W" + (t.window_index ?? "?")));
+  const title = el("span", "title");
+  if (t.url) { const a = el("a", null, t.title || t.url); a.href = t.url; a.target = "_blank"; a.rel = "noopener"; title.append(a); }
+  else title.textContent = t.title || "(untitled)";
+  l1.append(title);
+  if (t.url_missing) l1.append(el("span", "napped", "napped"));
+  l1.append(el("span", "cat", t.category));
+  card.append(l1);
+
+  if (t.url) { const u = el("div", "url"); u.textContent = t.url; card.append(u); }
+
+  const ta = el("textarea");
+  ta.placeholder = "why is this open? (the note is the point)";
+  ta.value = t.note || "";
+  if (t.note && t.note.trim()) ta.classList.add("noted");
+  let h;
+  ta.addEventListener("input", () => {
+    t.note = ta.value;
+    ta.classList.toggle("noted", !!ta.value.trim());
+    clearTimeout(h);
+    h = setTimeout(async () => { await api("/api/note", { url: t.url, title: t.title, note: ta.value }); }, 500);
+  });
+  card.append(ta);
+
+  const controls = el("div", "controls");
+  const vwrap = el("div", "verdicts");
+  VERDICTS.forEach(([val, label]) => {
+    const on = t.verdict === val;
+    const b = el("button", "verdict" + (on ? " on" : "") + (val === "let go" ? " letgo" : "") + (val === "done" ? " done" : ""), label);
+    b.onclick = () => setVerdict(t, on ? "" : val);
+    vwrap.append(b);
+  });
+  controls.append(vwrap);
+
+  if (t.verdict === "dated") {
+    const d = el("input", "datefield"); d.type = "date"; d.value = t.verdict_date || "";
+    d.onchange = () => setVerdict(t, "dated", d.value);
+    controls.append(d);
+  }
+
+  if (ctx.seed && ctx.seed.kind === "seed") {
+    const sp = el("button", "split", "split out");
+    sp.title = "this tab doesn't belong in this topic";
+    sp.onclick = () => splitTab(ctx.seed, t);
+    controls.append(sp);
+  }
+  card.append(controls);
+  return card;
+}
+
+async function setVerdict(t, verdict, date) {
+  t.verdict = verdict; t.verdict_date = date || "";
+  const res = await api("/api/verdict", { url: t.url, title: t.title, verdict, date: date || "" });
+  if (res.error) { toast(res.error); return; }
+  if (verdict === "done") toast("Archived to your done log");
+  render();
+}
+
+async function splitTab(seed, t) {
+  const gram = seed.id.replace(/^seed:/, "");
+  await api("/api/split", { seed: gram, key: t.key });
+  toast("Split remembered");
+  load();
+}
+
+async function closeWindow(w) {
+  const n = w.tab_keys.length;
+  if (!confirm(`Close Window ${w.window_index}? It has ${n} tab${n>1?"s":""}. This closes the real Safari window. Your notes and done log stay.`)) return;
+  const res = await api("/api/close", { type: "window", window_id: w.window_id, confirm: true });
+  if (res.ok) { playCloseSound(); toast("Window closed"); load(); }
+  else toast(res.detail || res.error || "Close failed");
+}
+
+async function closeDupes(d) {
+  const n = d.count - 1;
+  if (!confirm(`Close ${n} duplicate tab${n>1?"s":""} of this URL, keeping one?\n\n${d.url}`)) return;
+  const res = await api("/api/close", { type: "dupes", url: d.url, confirm: true });
+  if (res.ok) { playCloseSound(); toast(`Closed ${res.result.count} extra${res.result.count!==1?"s":""}`); load(); }
+  else toast(res.detail || res.error || "Close failed");
+}
+
+async function renderDone(main) {
+  main.innerHTML = '<div class="empty">Loading&hellip;</div>';
+  const data = await api("/api/done-log");
+  main.innerHTML = "";
+  const head = el("div", "cluster-head");
+  head.append(el("h2", null, "What you tied off"));
+  main.append(head);
+  if (!data.entries.length) { main.append(el("div", "empty", "Nothing in the done log yet. Mark a tab done to start the record.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  data.entries.forEach(e => {
+    const row = el("div", "log-entry");
+    row.append(el("div", "lt", e.title || e.url || "(untitled)"));
+    const meta = el("div", "lm");
+    meta.textContent = (e.note ? e.note + "  ·  " : "") + (e.done_at || "");
+    row.append(meta);
+    b.append(row);
+  });
+  card.append(b);
+  main.append(card);
+}
+
+$(".views").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-view]"); if (!b) return;
+  VIEW = b.dataset.view;
+  document.querySelectorAll(".views button[data-view]").forEach(x => x.classList.toggle("on", x === b));
+  if (VIEW === "done") { const m = $("#main"); m.innerHTML = ""; renderDone(m); }
+  else render();
+});
+$("#refresh").onclick = load;
+
+load();
+</script>
