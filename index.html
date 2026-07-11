@@ -624,8 +624,10 @@ function makeNoteArea(t, noteToggle) {
 async function focusTab(t) {
   if (t.window_id == null || t.tab_index == null) { toast("Can't locate that tab"); return; }
   toast("Jumping to Safari…");
-  const res = await api("/api/focus", { window_id: t.window_id, tab_index: t.tab_index });
-  if (res && res.error) toast(res.detail || res.error);
+  const res = await api("/api/focus", { window_id: t.window_id, tab_index: t.tab_index, url: t.url, title: t.title });
+  if (res && res.error) { toast(res.detail || res.error); return; }
+  if (res && res.result && res.result.focused === false)
+    toast("That window seems to have closed — hit Refresh");
 }
 
 async function setVerdict(t, verdict, date) {

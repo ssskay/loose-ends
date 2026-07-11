@@ -243,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
                 if wid is None or ti is None:
                     return self._send_json({"error": "window_id and tab_index required"}, status=400)
                 try:
-                    res = focuser.focus_tab(wid, ti)
+                    res = focuser.focus_tab(wid, ti, data.get("url", ""), data.get("title", ""))
                     return self._send_json({"ok": True, "result": res})
                 except Exception as e:
                     logger.info("focus ERROR: %s", e)
