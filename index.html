@@ -179,6 +179,11 @@
   .split { margin-left: auto; font-size: 12px; color: var(--muted-ink); background: none;
     border: 1px solid transparent; border-radius: 8px; padding: 3px 8px; cursor: pointer; }
   .split:hover { color: var(--yarn); border-color: var(--line-2); }
+  .letgo-close {
+    margin-left: 6px; background: none; border: 1px solid var(--line-2); color: var(--muted-ink);
+    border-radius: 8px; padding: 2px 9px; font-size: 12px; cursor: pointer; flex: none;
+  }
+  .letgo-close:hover { border-color: var(--yarn); color: var(--yarn); }
 
   /* compact card */
   .tab.compact { padding: 7px 10px; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
@@ -640,6 +645,29 @@ function paintVerdicts(card, t) {
       d.focus();
     }
   } else if (holder) holder.remove();
+
+  // "Let go" earns a kill switch: a ✕ to close the real tab now. Only when we
+  // have a URL to match on (a napped tab can't be closed by itself). Managed
+  // here so it appears/disappears the instant the verdict flips.
+  let x = card.querySelector(".letgo-close");
+  if (t.verdict === "let go" && t.url) {
+    if (!x) (card.querySelector(".controls") || card).append(mkLetGoClose(t));
+  } else if (x) x.remove();
+}
+
+function mkLetGoClose(t) {
+  const x = el("button", "letgo-close", "✕ close now");
+  x.title = "You let this go — close the real Safari tab";
+  x.onclick = () => confirmCloseTab(t);
+  return x;
+}
+
+async function confirmCloseTab(t) {
+  if (!t.url) { toast("Can't close a napped tab by itself — close its window instead"); return; }
+  if (!confirm(`Close this tab now?\n\n${t.title || t.url}\n\nThis closes the real Safari tab. Your notes and done log stay.`)) return;
+  const res = await api("/api/close", { type: "tab", url: t.url, confirm: true });
+  if (res.ok) { playCloseSound(); toast("Tab closed"); load(); }
+  else toast(res.detail || res.error || "Close failed");
 }
 
 function tabCard(t, ctx) {
@@ -680,7 +708,7 @@ function tabCard(t, ctx) {
     };
     card.append(noteToggle);
     if (ctx.seed && ctx.seed.kind === "seed") card.append(mkSplit(ctx, t));
-    if (t.verdict === "dated") paintVerdicts(card, t);
+    paintVerdicts(card, t);   // renders the date field / let-go ✕ for this state
     return card;
   }
 
@@ -697,7 +725,7 @@ function tabCard(t, ctx) {
   controls.append(verdicts);
   if (ctx.seed && ctx.seed.kind === "seed") controls.append(mkSplit(ctx, t));
   card.append(controls);
-  if (t.verdict === "dated") paintVerdicts(card, t);
+  paintVerdicts(card, t);   // renders the date field / let-go ✕ for this state
   return card;
 }
 
