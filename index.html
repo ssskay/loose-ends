@@ -141,6 +141,7 @@
     background: var(--muted); border-radius: 5px; padding: 1px 6px; flex: none;
   }
   .curdot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
+  .curlabel { font-size: 10.5px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--green); flex: none; }
   .title-btn {
     font-weight: 500; background: none; border: 0; color: var(--ink); cursor: pointer;
     padding: 0; text-align: left; font-size: 15px; overflow: hidden; text-overflow: ellipsis;
@@ -269,6 +270,18 @@
     font-weight: 600; cursor: pointer; padding: 0 2px; margin-left: 8px;
   }
   .toast-action:hover { text-decoration: underline; }
+
+  .intro {
+    display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; padding: 12px 14px;
+    border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--card);
+    font-size: 13.5px; color: var(--muted-ink); box-shadow: var(--shadow);
+  }
+  .intro b { color: var(--ink); font-weight: 600; }
+  .intro .x {
+    margin-left: auto; background: none; border: 0; color: var(--muted-ink);
+    cursor: pointer; font-size: 16px; line-height: 1; padding: 0 4px; flex: none;
+  }
+  .intro .x:hover { color: var(--yarn); }
 </style>
 
 <header>
@@ -290,7 +303,7 @@
         <button data-density="compact">Compact</button>
       </span>
       <span class="seg" id="sort">
-        <button data-sort="given" class="on">Given order</button>
+        <button data-sort="given" class="on">Safari order</button>
         <button data-sort="ready">Closeable first</button>
       </span>
       <button class="btn" id="collapse-all">Collapse all</button>
@@ -458,6 +471,7 @@ function render() {
   const sy = window.scrollY;
   const main = $("#main"); main.innerHTML = "";
   updateTodoBadge();
+  maybeIntro(main);
   if (VIEW === "done") { renderDone(main); return; }
   if (VIEW === "todos") { renderTodos(main); window.scrollTo(0, sy); return; }
   main.appendChild(renderSpecialPanels());
@@ -467,6 +481,20 @@ function render() {
 }
 
 function tabByKey(k) { return STATE.tabs[k]; }
+
+// First-run explainer: the note -> verdict -> green window -> close loop is only
+// learnable by osmosis otherwise. One dismissible line, remembered per browser.
+function maybeIntro(main) {
+  if (localStorage.getItem("le_seen_intro")) return;
+  const box = el("div", "intro");
+  const txt = el("div");
+  txt.innerHTML = "<b>Every tab is a loose end.</b> Note why it's open, give it a verdict — when a whole window is settled it turns green and you can close it without losing the intent.";
+  box.append(txt);
+  const x = el("button", "x", "×"); x.title = "Got it";
+  x.onclick = () => { localStorage.setItem("le_seen_intro", "1"); box.remove(); };
+  box.append(x);
+  main.append(box);
+}
 
 function renderSpecialPanels() {
   const wrap = el("div", "panels");
@@ -481,7 +509,7 @@ function renderSpecialPanels() {
     return p;
   };
   if (g.duplicates.length) {
-    const p = mk("Duplicates", "same URL open more than once — keep one, close the rest", g.duplicates.length);
+    const p = mk("Duplicates", "same URL open more than once — closing keeps the first one", g.duplicates.length);
     p.open = true;
     const b = el("div", "body");
     g.duplicates.forEach(d => {
@@ -714,7 +742,7 @@ function tabCard(t, ctx) {
 
   const l1 = el("div", "line1");
   l1.append(badge);
-  if (t.is_current) l1.append(mkCurDot());
+  if (t.is_current) { l1.append(mkCurDot()); l1.append(el("span", "curlabel", "current")); }
   l1.append(titleBtn);
   if (t.url_missing) l1.append(el("span", "napped", "napped"));
   l1.append(el("span", "cat", t.category));
