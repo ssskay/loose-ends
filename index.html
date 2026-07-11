@@ -199,6 +199,49 @@
   .dup-row .u { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
   .dup-row .n { color: var(--muted-ink); font-size: 12.5px; flex: none; }
 
+  /* To dos view */
+  .vbadge {
+    display: none; margin-left: 6px; background: var(--yarn); color: #fff;
+    border-radius: 20px; padding: 0 6px; font-size: 11px; font-weight: 600;
+    font-variant-numeric: tabular-nums; vertical-align: 1px;
+  }
+  .vbadge.show { display: inline-block; }
+  .todo-bucket { margin-bottom: 26px; }
+  .todo-bucket .cluster-head { cursor: default; align-items: baseline; }
+  .todo-bucket .cluster-head .bsub { color: var(--muted-ink); font-size: 12.5px; }
+  .todo-bucket.overdue .cluster-head h2 { color: var(--yarn); }
+  .todo-group-label {
+    font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase;
+    color: var(--muted-ink); margin: 12px 2px 6px; font-weight: 600;
+  }
+  .todo-group-label:first-child { margin-top: 2px; }
+  .todo-row {
+    display: flex; align-items: flex-start; gap: 11px; padding: 10px 13px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+    margin-bottom: 6px; box-shadow: var(--shadow);
+  }
+  .todo-check {
+    flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-2);
+    background: none; color: transparent; cursor: pointer; font-size: 13px; line-height: 1;
+    margin-top: 1px; transition: background .12s, border-color .12s, color .12s;
+  }
+  .todo-check:hover { border-color: var(--green); color: var(--green); }
+  .todo-mid { flex: 1; min-width: 0; }
+  .todo-task { font-size: 14.5px; font-weight: 500; line-height: 1.4; }
+  .todo-task.untitled { font-weight: 400; color: var(--muted-ink); font-style: italic; }
+  .todo-ref {
+    display: block; background: none; border: 0; padding: 2px 0 0; margin: 0; cursor: pointer;
+    color: var(--muted-ink); font-size: 12px; text-align: left; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .todo-ref:hover { color: var(--yarn); text-decoration: underline; }
+  .todo-date {
+    flex: none; font-size: 12px; color: var(--muted-ink); border: 1px solid var(--line-2);
+    border-radius: 20px; padding: 2px 9px; white-space: nowrap; margin-top: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+  .todo-date.overdue { color: var(--yarn); border-color: var(--yarn); }
+
   .empty { color: var(--muted-ink); text-align: center; padding: 60px 20px; }
   .perm { border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--card);
     padding: 20px 22px; max-width: 640px; margin: 40px auto; box-shadow: var(--shadow); }
@@ -232,6 +275,7 @@
   <div class="barrow">
     <div class="views">
       <button data-view="topics" class="on">Topics</button>
+      <button data-view="todos">To dos<span class="vbadge" id="todo-badge"></span></button>
       <button data-view="windows">Windows</button>
       <button data-view="done">Done log</button>
     </div>
@@ -408,7 +452,9 @@ function render() {
   if (!STATE) return;
   const sy = window.scrollY;
   const main = $("#main"); main.innerHTML = "";
+  updateTodoBadge();
   if (VIEW === "done") { renderDone(main); return; }
+  if (VIEW === "todos") { renderTodos(main); window.scrollTo(0, sy); return; }
   main.appendChild(renderSpecialPanels());
   if (VIEW === "topics") renderTopics(main); else renderWindows(main);
   syncCollapseAllLabel();
@@ -711,6 +757,7 @@ async function setVerdict(t, verdict, date) {
   // jumping mid-triage is worse than a stale order until the next refresh.
   if (VIEW === "windows") updateWindowSafe(t);
   else if (VIEW === "topics") updateClusterMeter(t);
+  updateTodoBadge();                          // do/dated/read may shift the count
   const res = await api("/api/verdict", { url: t.url, title: t.title, verdict, date: date || "" });
   if (res && res.error) { toast(res.error); return; }
   if (verdict === "done") toast("Archived to your done log");
@@ -775,6 +822,156 @@ async function closeDupes(d) {
   if (!confirm(`Close ${n} duplicate tab${n>1?"s":""} of this URL, keeping one?\n\n${d.url}`)) return;
   const res = await api("/api/close", { type: "dupes", url: d.url, confirm: true });
   if (res.ok) { playCloseSound(); toast(`Closed ${res.result.count} extra${res.result.count!==1?"s":""}`); load(); } else toast(res.detail || res.error || "Close failed");
+}
+
+// -- To dos view: act mode. Verdicts are proto-to-dos; here you knock them out.
+const TODO_BUCKETS = [
+  ["overdue",  "Overdue",   "past their date"],
+  ["thisweek", "This week", "due within the next 7 days"],
+  ["later",    "Later",     "scheduled further out"],
+  ["someday",  "Someday",   "an action to take, no date yet"],
+];
+
+function localISO(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")
+       + "-" + String(d.getDate()).padStart(2, "0");
+}
+function todayISO() { return localISO(new Date()); }
+function weekEndISO() { const d = new Date(); d.setDate(d.getDate() + 6); return localISO(d); }
+
+// ISO date strings sort lexicographically, so plain < / <= comparisons work.
+function todoBucket(t) {
+  if (t.verdict === "do") return "someday";
+  if (t.verdict === "dated") {
+    const d = (t.verdict_date || "").trim();
+    if (!d) return "someday";               // dated but no date yet -> park in Someday
+    if (d < todayISO()) return "overdue";
+    if (d <= weekEndISO()) return "thisweek";
+    return "later";
+  }
+  return null;
+}
+
+function todoTabs() {
+  if (!STATE) return [];
+  return Object.values(STATE.tabs).filter(t => t.verdict === "do" || t.verdict === "dated");
+}
+
+function updateTodoBadge() {
+  const badge = $("#todo-badge"); if (!badge) return;
+  const n = todoTabs().filter(t => { const b = todoBucket(t); return b === "overdue" || b === "thisweek"; }).length;
+  badge.textContent = n ? String(n) : "";
+  badge.classList.toggle("show", n > 0);
+  badge.title = n ? `${n} to-do${n > 1 ? "s" : ""} overdue or due this week` : "";
+}
+
+function clusterLabelOf(key) {
+  const c = (STATE.clusters || []).find(c => c.tab_keys.includes(key));
+  return c ? c.label : null;
+}
+
+// Group a bucket's tabs by their topic cluster — clusters ARE projects in act
+// mode. Keep STATE.clusters order; ungrouped tabs fall to the end.
+function groupByCluster(list) {
+  const UNGROUPED = " ";
+  const byLabel = new Map();
+  list.forEach(t => {
+    const k = clusterLabelOf(t.key) || UNGROUPED;
+    if (!byLabel.has(k)) byLabel.set(k, []);
+    byLabel.get(k).push(t);
+  });
+  const groups = [];
+  (STATE.clusters || []).forEach(c => {
+    if (byLabel.has(c.label)) { groups.push({ label: c.label, tabs: byLabel.get(c.label) }); byLabel.delete(c.label); }
+  });
+  byLabel.forEach((tabs, k) => groups.push({ label: k === UNGROUPED ? null : k, tabs }));
+  return groups;
+}
+
+function fmtDate(iso) {
+  const p = (iso || "").split("-");
+  if (p.length !== 3) return iso;
+  return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function renderTodos(main) {
+  const tabs = todoTabs();
+  const reading = Object.values(STATE.tabs).filter(t => t.verdict === "read");
+  if (!tabs.length && !reading.length) {
+    main.append(el("div", "empty",
+      "No to-dos yet. Give a tab a “Do” or “Dated” verdict in Topics and it shows up here to knock out."));
+    return;
+  }
+  const byBucket = {};
+  tabs.forEach(t => { const b = todoBucket(t); if (b) (byBucket[b] = byBucket[b] || []).push(t); });
+  TODO_BUCKETS.forEach(([id, label, sub]) => {
+    const list = byBucket[id];
+    if (list && list.length) main.append(makeTodoBucket(id, label, sub, list));
+  });
+  if (reading.length) main.append(makeTodoBucket("reading", "Reading shelf", "read it when you get a minute", reading));
+}
+
+function makeTodoBucket(id, label, sub, list) {
+  const box = el("div", "cluster todo-bucket" + (id === "overdue" ? " overdue" : ""));
+  const head = el("div", "cluster-head");
+  head.append(el("h2", null, label));
+  head.append(el("span", "bsub", sub));
+  head.append(el("span", "n", `${list.length} ${list.length === 1 ? "tab" : "tabs"}`));
+  box.append(head);
+  const body = el("div", "cluster-body");
+  groupByCluster(list).forEach(g => {
+    if (g.label) body.append(el("div", "todo-group-label", g.label));
+    g.tabs.forEach(t => body.append(todoRow(t)));
+  });
+  box.append(body);
+  return box;
+}
+
+function todoRow(t) {
+  const row = el("div", "todo-row"); row.dataset.key = t.key;
+  const check = el("button", "todo-check", "✓");
+  check.title = "Check off — archive to your done log";
+  check.onclick = () => checkOffTodo(t);
+  row.append(check);
+
+  const mid = el("div", "todo-mid");
+  const hasNote = !!(t.note && t.note.trim());
+  const task = el("div", "todo-task" + (hasNote ? "" : " untitled"), hasNote ? t.note.trim() : (t.title || "(untitled)"));
+  mid.append(task);
+  // The title is the reference (small); if it's already the task text, skip it.
+  if (hasNote && (t.title || t.url)) {
+    const ref = el("button", "todo-ref", t.title || t.url);
+    ref.title = "Jump to this tab in Safari";
+    ref.onclick = () => focusTab(t);
+    mid.append(ref);
+  } else {
+    // no note: make the task text itself the jump target
+    task.style.cursor = "pointer";
+    task.title = "Jump to this tab in Safari";
+    task.onclick = () => focusTab(t);
+  }
+  row.append(mid);
+
+  if (t.verdict === "dated" && (t.verdict_date || "").trim()) {
+    row.append(el("span", "todo-date" + (todoBucket(t) === "overdue" ? " overdue" : ""), fmtDate(t.verdict_date)));
+  }
+  return row;
+}
+
+async function checkOffTodo(t) {
+  const res = await api("/api/verdict", { url: t.url, title: t.title, verdict: "done", date: "" });
+  if (res && res.error) { toast(res.error); return; }
+  t.verdict = "done"; t.verdict_date = "";
+  await load();                          // it leaves the to-do list; re-read + re-render
+  if (t.url) toastAction("Checked off — archived", "Close its tab too?", () => closeTabNow(t));
+  else toast("Checked off — archived to your done log");
+}
+
+async function closeTabNow(t) {
+  if (!t.url) { toast("Can't close a napped tab by itself — close its window instead"); return; }
+  const res = await api("/api/close", { type: "tab", url: t.url, confirm: true });
+  if (res.ok) { playCloseSound(); toast("Tab closed"); load(); }
+  else toast(res.detail || res.error || "Close failed");
 }
 
 async function renderDone(main) {
