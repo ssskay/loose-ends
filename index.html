@@ -277,10 +277,26 @@ async function api(path, body) {
   return r.json();
 }
 
+// MIRRORS serve.py is_settled() — the two MUST stay in lockstep. If you change
+// the per-verdict rule here, change it there (search "MIRRORED in index.html").
+//   done / let go : settled on the verdict alone (no note needed)
+//   read          : settled on the verdict alone — a read-later needs no essay
+//   dated         : settled once a date is set — the date IS the note
+//   do            : still needs a note — an action without a what is a trap
+//   (no verdict)  : never settled
 function isSettled(t) {
-  if (t.verdict === "let go" || t.verdict === "done") return true;
-  return !!(t.note && t.note.trim()) && !!t.verdict;
+  const v = t.verdict;
+  if (v === "done" || v === "let go" || v === "read") return true;
+  if (v === "dated") return !!(t.verdict_date && t.verdict_date.trim());
+  if (v === "do") return !!(t.note && t.note.trim());
+  return false;
 }
+
+// Shared copy so the banner, the window state line, and the meter tooltip can't
+// drift from the rule above.
+const SETTLE_TIP = "settled = read / dated / done / let-go on their own; a “do” also needs a note";
+const WIN_SAFE = "safe to close — every tab is settled";
+const WIN_UNSAFE = "not yet — settle every tab first";
 
 // How close a section (window or topic) is to being fully handled.
 function prog(tabKeys) {
@@ -293,7 +309,7 @@ function prog(tabKeys) {
 function makeMeter(tabKeys) {
   const p = prog(tabKeys);
   const m = el("span", "meter");
-  m.title = `${p.settled} of ${p.total} tabs settled (noted + verdicted, or let go)`;
+  m.title = `${p.settled} of ${p.total} tabs settled — ${SETTLE_TIP}`;
   const track = el("span", "meter-track");
   const fill = el("span", "meter-fill" + (p.ready ? " full" : ""));
   fill.style.width = Math.round(p.ratio * 100) + "%";
@@ -307,7 +323,7 @@ function repaintMeter(headEl, tabKeys) {
   if (!headEl) return;
   const m = headEl.querySelector(".meter"); if (!m) return;
   const p = prog(tabKeys);
-  m.title = `${p.settled} of ${p.total} tabs settled (noted + verdicted, or let go)`;
+  m.title = `${p.settled} of ${p.total} tabs settled — ${SETTLE_TIP}`;
   const fill = m.querySelector(".meter-fill");
   fill.style.width = Math.round(p.ratio * 100) + "%";
   fill.classList.toggle("full", p.ready);
@@ -491,9 +507,7 @@ function renderWindows(main) {
     const head = el("div", "win-head" + (settledNow ? " safe" : "")); head.dataset.winid = w.window_id;
     const chev = el("span", "chev", "▾"); chev.onclick = () => toggleSection(id, box); head.append(chev);
     const h2 = el("h2", null, `Window ${w.window_index ?? "?"}`); h2.onclick = () => toggleSection(id, box); head.append(h2);
-    head.append(el("span", "state", settledNow
-      ? "safe to close — every tab is noted or let go"
-      : "not yet — note or verdict every tab first"));
+    head.append(el("span", "state", settledNow ? WIN_SAFE : WIN_UNSAFE));
     head.append(el("span", "spacer"));
     head.append(makeMeter(w.tab_keys));
     const btn = el("button", "btn danger", "Close window…"); btn.onclick = () => closeWindow(w); head.append(btn);
@@ -509,7 +523,7 @@ function makeReadyBanner(readyCount, total) {
   const b = el("div", "ready-banner" + (readyCount ? " some" : ""));
   if (readyCount) {
     b.append(el("span", "rb-n", String(readyCount)));
-    b.append(el("span", null, `of ${total} windows are ready to close — every tab noted or let go.`));
+    b.append(el("span", null, `of ${total} windows are ready to close — every tab settled.`));
     if (SORT !== "ready") {
       const link = el("button", "rb-link", "Sort closeable first");
       link.onclick = () => setSort("ready");
@@ -518,7 +532,7 @@ function makeReadyBanner(readyCount, total) {
       b.append(el("span", "rb-link", "at the top ↑"));
     }
   } else {
-    b.append(el("span", null, `No windows fully settled yet. Note or let-go every tab in a window to make it closeable — the bars show how close each one is.`));
+    b.append(el("span", null, `No windows fully settled yet. Settle every tab in a window to make it closeable — the bars show how close each one is.`));
   }
   return b;
 }
@@ -650,9 +664,7 @@ function updateWindowSafe(t) {
   if (!head) return;
   const p = prog(w.tab_keys);
   head.classList.toggle("safe", p.ready);
-  head.querySelector(".state").textContent = p.ready
-    ? "safe to close — every tab is noted or let go"
-    : "not yet — note or verdict every tab first";
+  head.querySelector(".state").textContent = p.ready ? WIN_SAFE : WIN_UNSAFE;
   repaintMeter(head, w.tab_keys);
 }
 

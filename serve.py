@@ -37,6 +37,30 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("LOOSE_ENDS_PORT", "8765"))
 
 
+def is_settled(tab):
+    """Per-verdict "safe to close" rule — the one definition of settled.
+
+    MIRRORED in index.html's isSettled(); the two MUST stay in lockstep.
+    If you change the rule here, change it there (search "MIRRORS is_settled").
+
+      done / let go : settled on the verdict alone (no note needed)
+      read          : settled on the verdict alone — a read-later needs no essay
+      dated         : settled once a date is set — the date IS the note
+      do            : still needs a note — an action without a what is a trap
+      (no verdict)  : never settled
+
+    `tab` is a dict with note / verdict / verdict_date keys.
+    """
+    v = tab.get("verdict", "")
+    if v in ("done", "let go", "read"):
+        return True
+    if v == "dated":
+        return bool((tab.get("verdict_date") or "").strip())
+    if v == "do":
+        return bool((tab.get("note") or "").strip())
+    return False
+
+
 def build_payload(conn):
     """Assemble the whole dashboard state from a fresh read-only extract."""
     raw_tabs = extract_tabs()
@@ -93,16 +117,10 @@ def build_payload(conn):
         })
         w["tab_keys"].append(t["key"])
 
-    def settled(t):
-        # "noted+verdicted, or let-go, or done" — the safe-to-close rule.
-        if t["verdict"] in ("let go", "done"):
-            return True
-        return bool(t["note"].strip()) and bool(t["verdict"])
-
     window_list = []
     for w in windows.values():
         wtabs = [tabs[k] for k in w["tab_keys"]]
-        w["safe_to_close"] = len(wtabs) > 0 and all(settled(t) for t in wtabs)
+        w["safe_to_close"] = len(wtabs) > 0 and all(is_settled(t) for t in wtabs)
         window_list.append(w)
     window_list.sort(key=lambda w: (w["window_index"] is None, w["window_index"]))
 
