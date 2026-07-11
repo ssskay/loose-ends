@@ -23,6 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 import closer
+import focuser
 import store
 from applog import logger
 from clustering import cluster_tabs
@@ -61,6 +62,8 @@ def build_payload(conn):
                 "url_missing": is_missing_url(url),
                 "window_index": rt.get("window_index"),
                 "window_id": rt.get("window_id"),
+                "tab_index": rt.get("tab_index"),
+                "is_current": rt.get("is_current", False),
                 "note": st["note"],
                 "verdict": st["verdict"],
                 "verdict_date": st["verdict_date"],
@@ -233,6 +236,18 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send_json({"error": "seed and key required"}, status=400)
                 store.add_split(conn, seed, key)
                 return self._send_json({"ok": True})
+
+            if path == "/api/focus":
+                wid = data.get("window_id")
+                ti = data.get("tab_index")
+                if wid is None or ti is None:
+                    return self._send_json({"error": "window_id and tab_index required"}, status=400)
+                try:
+                    res = focuser.focus_tab(wid, ti)
+                    return self._send_json({"ok": True, "result": res})
+                except Exception as e:
+                    logger.info("focus ERROR: %s", e)
+                    return self._send_json({"error": "focus_failed", "detail": str(e)}, status=500)
 
             if path == "/api/close":
                 return self._handle_close(data)

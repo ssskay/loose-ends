@@ -30,8 +30,16 @@ tell application "Safari"
         try
             set widx to (index of w) as text
         end try
+        set curIdx to -1
         try
+            set curIdx to (index of current tab of w)
+        end try
+        try
+            set ti to 0
             repeat with t in (every tab of w)
+                set ti to ti + 1
+                set isCur to "0"
+                if ti is curIdx then set isCur to "1"
                 set theTitle to ""
                 try
                     set theTitle to (name of t) as text
@@ -41,7 +49,7 @@ tell application "Safari"
                     set theU to URL of t
                     if theU is not missing value then set theURL to theU as text
                 end try
-                set out to out & widx & FS & wid & FS & theTitle & FS & theURL & RS
+                set out to out & widx & FS & wid & FS & (ti as text) & FS & isCur & FS & theTitle & FS & theURL & RS
             end repeat
         end try
     end repeat
@@ -86,16 +94,22 @@ def parse_extract_output(raw):
         if not record.strip():
             continue
         parts = record.split(_FS)
-        if len(parts) < 4:
+        if len(parts) < 6:
             continue
-        widx, wid, title, url = parts[0], parts[1], parts[2], parts[3]
+        widx, wid, tab_idx, is_cur, title, url = parts[:6]
         try:
             window_index = int(widx)
         except (TypeError, ValueError):
             window_index = None
+        try:
+            tab_index = int(tab_idx)
+        except (TypeError, ValueError):
+            tab_index = None
         tabs.append({
             "window_index": window_index,
             "window_id": wid.strip() or None,
+            "tab_index": tab_index,
+            "is_current": is_cur.strip() == "1",
             "title": title,
             "url": url,
         })

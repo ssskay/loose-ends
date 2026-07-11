@@ -94,13 +94,16 @@ class TestClassification(unittest.TestCase):
 class TestExtractParsing(unittest.TestCase):
     def test_parse_delimited_output(self):
         fs, rs = "\x1f", "\x1e"
-        raw = fs.join(["3", "4821", "Ditto Plush - eBay", "https://ebay.com/x"]) + rs
-        raw += fs.join(["3", "4821", "Napped Tab Title", ""]) + rs
+        raw = fs.join(["3", "4821", "2", "1", "Ditto Plush - eBay", "https://ebay.com/x"]) + rs
+        raw += fs.join(["3", "4821", "3", "0", "Napped Tab Title", ""]) + rs
         tabs = parse_extract_output(raw)
         self.assertEqual(len(tabs), 2)
         self.assertEqual(tabs[0]["window_index"], 3)
         self.assertEqual(tabs[0]["window_id"], "4821")
+        self.assertEqual(tabs[0]["tab_index"], 2)
+        self.assertTrue(tabs[0]["is_current"])       # active tab of its window
         self.assertEqual(tabs[0]["url"], "https://ebay.com/x")
+        self.assertFalse(tabs[1]["is_current"])
         self.assertTrue(keys.is_missing_url(tabs[1]["url"]))
 
     def test_parse_empty(self):

@@ -41,6 +41,14 @@ the brief wherever you already work. No API key, no network calls in the app.
   the Steven Universe cluster without sharing a token. Fully offline and
   deterministic. Costs one dependency — hence v1.
 
+- **Cluster on page *content*, not just titles.** Safari's AppleScript exposes
+  `text of t` — the full rendered visible text of each tab (~24k chars on a
+  typical page). Feeding that (or its embedding) into clustering is a stronger
+  signal than the title alone, and unlocks reading-time estimates per tab. It's
+  heavier to extract (don't pull it on every poll — do it lazily, per cluster,
+  on demand) and only works on awake tabs (napped tabs have no live content),
+  so it's a v1 enrichment layer over the title/n-gram base, not a replacement.
+
 ## Build notes for later
 
 - The brief is a pure function of a cluster's tabs + their stored notes/verdicts.

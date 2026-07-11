@@ -26,6 +26,7 @@
   }
   a { color: inherit; }
   code, .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+  button { font-family: inherit; }
 
   header {
     position: sticky; top: 0; z-index: 20; background: var(--bg);
@@ -36,23 +37,31 @@
   h1 .knot { color: var(--yarn); }
   .tagline { color: var(--muted-ink); font-size: 13px; }
   .counts { margin-left: auto; color: var(--muted-ink); font-size: 13px; }
-  .views { display: flex; gap: 2px; margin-top: 12px; }
+  .barrow { display: flex; gap: 2px; margin-top: 12px; align-items: center; }
+  .views { display: flex; gap: 2px; }
   .views button {
     background: none; border: 0; border-bottom: 2px solid transparent;
     color: var(--muted-ink); font-size: 14px; padding: 6px 12px 9px; cursor: pointer;
   }
+  .views button:hover { color: var(--ink); }
   .views button.on { color: var(--ink); border-bottom-color: var(--yarn); }
-  .actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .actions { margin-left: auto; display: flex; gap: 8px; align-items: center; padding-bottom: 6px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
+  .seg button { background: var(--card); border: 0; color: var(--muted-ink); font-size: 12.5px;
+    padding: 5px 11px; cursor: pointer; }
+  .seg button:hover { color: var(--ink); }
+  .seg button.on { background: var(--yarn); color: #fff; }
 
   button.btn {
     background: var(--card); color: var(--ink); border: 1px solid var(--line-2);
     border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;
   }
   button.btn:hover { border-color: var(--yarn); }
-  button.btn:active { transform: scale(0.98); }
+  button.btn:active { transform: scale(0.97); }
   button.btn.danger:hover { border-color: var(--yarn); color: var(--yarn); }
 
-  main { padding: 20px 22px 80px; max-width: 1040px; margin: 0 auto; }
+  main { padding: 20px 22px 90px; max-width: 1040px; margin: 0 auto; }
 
   .panels { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
   .panel {
@@ -71,50 +80,66 @@
     padding: 1px 9px; font-size: 12px; margin-left: auto;
   }
 
-  .cluster { margin-bottom: 26px; }
-  .cluster-head { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 10px; }
+  .cluster { margin-bottom: 22px; }
+  .cluster-head {
+    display: flex; align-items: center; gap: 10px; margin: 0 2px 10px; cursor: pointer;
+    user-select: none; padding: 4px 2px; border-radius: 8px;
+  }
+  .cluster-head:hover { background: var(--muted); }
+  .cluster-head .chev {
+    color: var(--muted-ink); font-size: 12px; width: 14px; transition: transform .15s; flex: none;
+  }
+  .cluster.collapsed .cluster-head .chev { transform: rotate(-90deg); }
   .cluster-head h2 { font-size: 17px; font-weight: 600; margin: 0; }
   .cluster-head .kind {
     font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase;
     color: var(--muted-ink); border: 1px solid var(--line-2); border-radius: 5px; padding: 1px 6px;
   }
-  .cluster-head .n { color: var(--muted-ink); font-size: 13px; }
+  .cluster-head .n { color: var(--muted-ink); font-size: 13px; margin-left: auto; }
+  .cluster.collapsed .cluster-body { display: none; }
 
   .win-head {
     display: flex; align-items: center; gap: 12px; margin: 0 2px 10px;
     padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius);
     background: var(--card);
   }
+  .win-head .chev { color: var(--muted-ink); font-size: 12px; width: 14px; cursor: pointer; transition: transform .15s; }
+  .cluster.collapsed .win-head .chev { transform: rotate(-90deg); }
   .win-head.safe { background: var(--green-soft); border-color: var(--green); }
-  .win-head h2 { font-size: 16px; font-weight: 600; margin: 0; }
+  .win-head h2 { font-size: 16px; font-weight: 600; margin: 0; cursor: pointer; }
   .win-head .state { font-size: 12.5px; color: var(--muted-ink); }
   .win-head.safe .state { color: var(--green); font-weight: 500; }
   .win-head .spacer { margin-left: auto; }
 
+  /* comfortable card */
   .tab {
-    display: grid; grid-template-columns: 1fr; gap: 8px;
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
     padding: 12px 14px; margin-bottom: 8px; box-shadow: var(--shadow);
   }
-  .tab .line1 { display: flex; align-items: baseline; gap: 8px; }
-  .tab .wbadge {
+  .tab .line1 { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .wbadge {
     font-family: "SF Mono", ui-monospace, monospace; font-size: 11px; color: var(--muted-ink);
     background: var(--muted); border-radius: 5px; padding: 1px 6px; flex: none;
   }
-  .tab .title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tab .title a { text-decoration: none; }
-  .tab .title a:hover { text-decoration: underline; }
-  .tab .cat {
+  .curdot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
+  .title-btn {
+    font-weight: 500; background: none; border: 0; color: var(--ink); cursor: pointer;
+    padding: 0; text-align: left; font-size: 15px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; min-width: 0;
+  }
+  .title-btn:hover { color: var(--yarn); text-decoration: underline; }
+  .cat {
     font-size: 11px; color: var(--muted-ink); border: 1px solid var(--line-2);
     border-radius: 5px; padding: 0 6px; flex: none;
   }
-  .tab .napped { color: var(--amber); font-size: 11px; flex: none; }
-  .tab .url { color: var(--muted-ink); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tab .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .napped { color: var(--amber); font-size: 11px; flex: none; }
+  .tab .url { color: var(--muted-ink); font-size: 12px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; margin-bottom: 8px; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .tab textarea {
     width: 100%; resize: vertical; min-height: 34px; font: inherit; font-size: 13.5px;
     border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--bg);
-    color: var(--ink);
+    color: var(--ink); margin-bottom: 8px;
   }
   .tab textarea:focus { outline: none; border-color: var(--yarn); }
   .tab textarea.noted { background: var(--card); border-color: var(--line-2); }
@@ -123,16 +148,32 @@
   .verdict {
     font-size: 12.5px; border: 1px solid var(--line-2); background: var(--card);
     color: var(--muted-ink); border-radius: 20px; padding: 3px 11px; cursor: pointer;
+    transition: background .1s, color .1s, border-color .1s;
   }
-  .verdict:hover { border-color: var(--yarn); }
+  .verdict:hover { border-color: var(--yarn); color: var(--ink); }
+  .verdict:active { transform: scale(0.94); }
   .verdict.on { background: var(--yarn); border-color: var(--yarn); color: #fff; }
   .verdict.on.letgo { background: var(--muted-ink); border-color: var(--muted-ink); }
   .verdict.on.done { background: var(--green); border-color: var(--green); }
-  .datefield { font: inherit; font-size: 12.5px; border: 1px solid var(--line-2);
-    border-radius: 8px; padding: 2px 6px; background: var(--card); color: var(--ink); }
+  .datefield { font: inherit; font-size: 12.5px; border: 1px solid var(--yarn);
+    border-radius: 8px; padding: 3px 7px; background: var(--card); color: var(--ink); }
   .split { margin-left: auto; font-size: 12px; color: var(--muted-ink); background: none;
-    border: 0; cursor: pointer; }
-  .split:hover { color: var(--yarn); }
+    border: 1px solid transparent; border-radius: 8px; padding: 3px 8px; cursor: pointer; }
+  .split:hover { color: var(--yarn); border-color: var(--line-2); }
+
+  /* compact card */
+  .tab.compact { padding: 7px 10px; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .tab.compact .title-btn { flex: 1; font-size: 13.5px; }
+  .tab.compact .verdicts { flex: none; }
+  .tab.compact .verdict { padding: 2px 8px; font-size: 11.5px; }
+  .tab.compact .cat { display: none; }
+  .tab.compact .note-toggle {
+    background: none; border: 0; cursor: pointer; color: var(--muted-ink); font-size: 13px;
+    padding: 2px 5px; border-radius: 6px; flex: none;
+  }
+  .tab.compact .note-toggle:hover { color: var(--yarn); }
+  .tab.compact .note-toggle.has { color: var(--yarn); }
+  .tab.compact .compact-note { flex-basis: 100%; order: 9; }
 
   .dup-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
   .dup-row:first-child { border-top: 0; }
@@ -163,11 +204,18 @@
     <span class="tagline">why is it open, and how do I close it without losing the intent?</span>
     <span class="counts" id="counts"></span>
   </div>
-  <div class="views">
-    <button data-view="topics" class="on">Topics</button>
-    <button data-view="windows">Windows</button>
-    <button data-view="done">Done log</button>
+  <div class="barrow">
+    <div class="views">
+      <button data-view="topics" class="on">Topics</button>
+      <button data-view="windows">Windows</button>
+      <button data-view="done">Done log</button>
+    </div>
     <span class="actions">
+      <span class="seg" id="density">
+        <button data-density="comfortable" class="on">Comfortable</button>
+        <button data-density="compact">Compact</button>
+      </span>
+      <button class="btn" id="collapse-all">Collapse all</button>
       <button class="btn" id="refresh">Refresh</button>
     </span>
   </div>
@@ -181,8 +229,18 @@ const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 let STATE = null;
 let VIEW = "topics";
+let DENSITY = localStorage.getItem("le_density") || "comfortable";
+let COLLAPSED = new Set(JSON.parse(localStorage.getItem("le_collapsed") || "[]"));
 
-const VERDICTS = [["do","Do"],["read","Read"],["dated","Dated"],["done","Done"],["let go","Let go"]];
+const VERDICTS = [
+  ["do", "Do", "Do it — an action to take"],
+  ["read", "Read", "Read it later"],
+  ["dated", "Dated", "Schedule it for a date — pick when"],
+  ["done", "Done", "Done — archive it to your done log"],
+  ["let go", "Let go", "Let it go — fine to close, no note needed"],
+];
+
+function saveCollapsed() { localStorage.setItem("le_collapsed", JSON.stringify([...COLLAPSED])); }
 
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
@@ -200,7 +258,6 @@ function isSettled(t) {
   return !!(t.note && t.note.trim()) && !!t.verdict;
 }
 
-// A short, warm pluck — our own close sound, not a borrowed one.
 function playCloseSound() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -210,7 +267,7 @@ function playCloseSound() {
     g.gain.setValueAtTime(0.14, ctx.currentTime);
     g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.22);
     o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.24);
-  } catch (e) { /* audio optional */ }
+  } catch (e) {}
 }
 
 async function load() {
@@ -225,39 +282,35 @@ async function load() {
 }
 
 function renderPermission(detail) {
-  STATE = null;
-  $("#counts").textContent = "";
-  const m = $("#main");
-  m.innerHTML = "";
+  STATE = null; $("#counts").textContent = "";
+  const m = $("#main"); m.innerHTML = "";
   const box = el("div", "perm");
   box.append(el("h2", null, "Let Loose Ends read your Safari windows"));
   const p = el("p"); p.style.color = "var(--muted-ink)";
   p.textContent = "This is macOS asking permission the first time — not a bug. Loose Ends only reads your tabs (and only closes a window when you click close). Grant it once:";
   box.append(p);
   const ol = el("ol");
-  [
-    "Open System Settings → Privacy & Security → Automation.",
-    "Find Terminal (or whichever app is running python3).",
-    "Turn on the switch for Safari underneath it.",
-    "Come back and hit Refresh.",
-  ].forEach(step => ol.append(el("li", null, step)));
+  ["Open System Settings → Privacy & Security → Automation.",
+   "Find Terminal (or whichever app is running python3).",
+   "Turn on the switch for Safari underneath it.",
+   "Come back and hit Refresh."].forEach(s => ol.append(el("li", null, s)));
   box.append(ol);
   const path = el("p"); path.innerHTML = 'Full path: <code>System Settings → Privacy &amp; Security → Automation → Terminal → Safari</code>';
   box.append(path);
   if (detail) { const d = el("p"); d.style.color = "var(--muted-ink)"; d.style.fontSize = "12.5px"; d.textContent = "macOS said: " + detail; box.append(d); }
-  const btn = el("button", "btn", "Refresh"); btn.onclick = load;
-  box.append(btn);
+  const btn = el("button", "btn", "Refresh"); btn.onclick = load; box.append(btn);
   m.append(box);
 }
 
 function render() {
   if (!STATE) return;
+  const sy = window.scrollY;
   const main = $("#main"); main.innerHTML = "";
-  if (VIEW === "done") return renderDone(main);
-
+  if (VIEW === "done") { renderDone(main); return; }
   main.appendChild(renderSpecialPanels());
-  if (VIEW === "topics") renderTopics(main);
-  else renderWindows(main);
+  if (VIEW === "topics") renderTopics(main); else renderWindows(main);
+  syncCollapseAllLabel();
+  window.scrollTo(0, sy);
 }
 
 function tabByKey(k) { return STATE.tabs[k]; }
@@ -265,13 +318,18 @@ function tabByKey(k) { return STATE.tabs[k]; }
 function renderSpecialPanels() {
   const wrap = el("div", "panels");
   const g = STATE.groups;
-
-  if (g.duplicates.length) {
-    const p = el("details", "panel"); p.open = true;
-    const s = el("summary"); s.append(el("span", null, "Duplicates"));
-    s.append(el("span", "tag", "same URL open more than once — keep one, close the rest"));
-    s.append(el("span", "chip-count", String(g.duplicates.length)));
+  const mk = (title, tag, count) => {
+    const p = el("details", "panel");
+    const s = el("summary");
+    s.append(el("span", null, title));
+    s.append(el("span", "tag", tag));
+    s.append(el("span", "chip-count", String(count)));
     p.append(s);
+    return p;
+  };
+  if (g.duplicates.length) {
+    const p = mk("Duplicates", "same URL open more than once — keep one, close the rest", g.duplicates.length);
+    p.open = true;
     const b = el("div", "body");
     g.duplicates.forEach(d => {
       const row = el("div", "dup-row");
@@ -279,207 +337,300 @@ function renderSpecialPanels() {
       row.append(el("span", "n", `×${d.count}`));
       const btn = el("button", "btn danger", `Close ${d.count - 1} extra${d.count-1>1?"s":""}`);
       btn.onclick = () => closeDupes(d);
-      row.append(btn);
-      b.append(row);
+      row.append(btn); b.append(row);
     });
     p.append(b); wrap.append(p);
   }
-
   if (g.localhost.length) {
-    const p = el("details", "panel");
-    const s = el("summary"); s.append(el("span", null, "Localhost"));
-    s.append(el("span", "tag", "your dev servers"));
-    s.append(el("span", "chip-count", String(g.localhost.length)));
-    p.append(s);
+    const p = mk("Localhost", "your dev servers", g.localhost.length);
     const b = el("div", "body");
     g.localhost.forEach(lt => {
       const t = tabByKey(lt.key); if (!t) return;
       const row = el("div", "dup-row");
       row.append(el("span", "n mono", `:${lt.port}`));
-      row.append(el("span", "u", t.title || t.url));
-      b.append(row);
+      const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+      row.append(btn); b.append(row);
     });
     p.append(b); wrap.append(p);
   }
-
   if (g.homepages.length) {
-    const p = el("details", "panel");
-    const s = el("summary"); s.append(el("span", null, "Homepages"));
-    s.append(el("span", "tag", "ambient — not really intents"));
-    s.append(el("span", "chip-count", String(g.homepages.length)));
-    p.append(s);
+    const p = mk("Homepages", "ambient — not really intents", g.homepages.length);
     const b = el("div", "body");
     g.homepages.forEach(k => {
       const t = tabByKey(k); if (!t) return;
       const row = el("div", "dup-row");
       row.append(el("span", "n", t.homepage_label));
-      row.append(el("span", "u", t.title || t.url));
-      b.append(row);
+      const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+      row.append(btn); b.append(row);
     });
     p.append(b); wrap.append(p);
   }
   return wrap;
 }
 
+function sectionCollapsed(id) { return COLLAPSED.has(id); }
+function toggleSection(id, box) {
+  if (COLLAPSED.has(id)) COLLAPSED.delete(id); else COLLAPSED.add(id);
+  box.classList.toggle("collapsed", COLLAPSED.has(id));
+  saveCollapsed(); syncCollapseAllLabel();
+}
+
 function renderTopics(main) {
-  const clusters = STATE.clusters;
-  clusters.forEach(c => {
-    const box = el("div", "cluster");
+  STATE.clusters.forEach(c => {
+    const box = el("div", "cluster"); if (sectionCollapsed(c.id)) box.classList.add("collapsed");
     const head = el("div", "cluster-head");
+    head.append(el("span", "chev", "▾"));
     head.append(el("h2", null, c.label));
     head.append(el("span", "kind", c.kind === "seed" ? "topic" : "domain"));
     head.append(el("span", "n", `${c.tab_keys.length} tabs`));
+    head.onclick = () => toggleSection(c.id, box);
     box.append(head);
-    c.tab_keys.forEach(k => { const t = tabByKey(k); if (t) box.append(tabCard(t, { seed: c })); });
-    main.append(box);
+    const body = el("div", "cluster-body");
+    c.tab_keys.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, { seed: c })); });
+    box.append(body); main.append(box);
   });
-
   if (STATE.unclustered.length) {
-    const box = el("div", "cluster");
+    const id = "unclustered";
+    const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
     const head = el("div", "cluster-head");
+    head.append(el("span", "chev", "▾"));
     head.append(el("h2", null, "Unclustered"));
     head.append(el("span", "n", `${STATE.unclustered.length} tabs — no shared topic yet`));
+    head.onclick = () => toggleSection(id, box);
     box.append(head);
-    STATE.unclustered.forEach(k => { const t = tabByKey(k); if (t) box.append(tabCard(t, {})); });
-    main.append(box);
+    const body = el("div", "cluster-body");
+    STATE.unclustered.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, {})); });
+    box.append(body); main.append(box);
   }
-
-  if (!clusters.length && !STATE.unclustered.length)
+  if (!STATE.clusters.length && !STATE.unclustered.length)
     main.append(el("div", "empty", "No open tabs to triage. You're all tied off."));
 }
 
 function renderWindows(main) {
   STATE.windows.forEach(w => {
-    const settledNow = w.tab_keys.map(tabByKey).every(isSettled) && w.tab_keys.length;
-    const head = el("div", "win-head" + (settledNow ? " safe" : ""));
-    head.append(el("h2", null, `Window ${w.window_index ?? "?"}`));
+    const id = "win:" + w.window_id;
+    const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
+    const settledNow = w.tab_keys.length && w.tab_keys.map(tabByKey).every(isSettled);
+    const head = el("div", "win-head" + (settledNow ? " safe" : "")); head.dataset.winid = w.window_id;
+    const chev = el("span", "chev", "▾"); chev.onclick = () => toggleSection(id, box); head.append(chev);
+    const h2 = el("h2", null, `Window ${w.window_index ?? "?"}`); h2.onclick = () => toggleSection(id, box); head.append(h2);
     head.append(el("span", "state", settledNow
       ? "safe to close — every tab is noted or let go"
       : "not yet — note or verdict every tab first"));
-    const sp = el("span", "spacer"); head.append(sp);
-    const btn = el("button", "btn danger", "Close window…");
-    btn.onclick = () => closeWindow(w);
-    head.append(btn);
-    main.append(head);
-    w.tab_keys.forEach(k => { const t = tabByKey(k); if (t) main.append(tabCard(t, { window: true })); });
+    head.append(el("span", "spacer"));
+    const btn = el("button", "btn danger", "Close window…"); btn.onclick = () => closeWindow(w); head.append(btn);
+    box.append(head);
+    const body = el("div", "cluster-body");
+    w.tab_keys.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, { window: true })); });
+    box.append(body); main.append(box);
   });
   if (!STATE.windows.length) main.append(el("div", "empty", "No open windows."));
 }
 
+function paintVerdicts(card, t) {
+  card.querySelectorAll(".verdict").forEach(b => {
+    const v = b.dataset.verdict;
+    b.classList.toggle("on", t.verdict === v);
+  });
+  // date field lives right after the verdicts row
+  let holder = card.querySelector(".datewrap");
+  if (t.verdict === "dated") {
+    if (!holder) {
+      holder = el("span", "datewrap");
+      const d = el("input", "datefield"); d.type = "date"; d.value = t.verdict_date || "";
+      d.onchange = () => setVerdict(t, "dated", d.value);
+      holder.append(d);
+      card.querySelector(".verdicts").after(holder);
+      d.focus();
+    }
+  } else if (holder) holder.remove();
+}
+
 function tabCard(t, ctx) {
-  const card = el("div", "tab");
+  const compact = DENSITY === "compact";
+  const card = el("div", "tab" + (compact ? " compact" : "")); card.dataset.key = t.key;
+
+  const badge = el("span", "wbadge", "W" + (t.window_index ?? "?"));
+  const titleBtn = el("button", "title-btn", t.title || "(untitled)");
+  titleBtn.title = t.url ? "Jump to this tab in Safari\n" + t.url : "Jump to this tab in Safari";
+  titleBtn.onclick = () => focusTab(t);
+
+  const verdicts = el("div", "verdicts");
+  VERDICTS.forEach(([val, label, tip]) => {
+    const on = t.verdict === val;
+    const b = el("button", "verdict" + (on ? " on" : "") + (val === "let go" ? " letgo" : "") + (val === "done" ? " done" : ""), label);
+    b.dataset.verdict = val; b.title = tip;
+    b.onclick = () => setVerdict(t, on ? "" : val);
+    verdicts.append(b);
+  });
+
+  if (compact) {
+    card.append(badge);
+    if (t.is_current) card.append(mkCurDot());
+    card.append(titleBtn);
+    if (t.url_missing) card.append(el("span", "napped", "napped"));
+    card.append(verdicts);
+    const noteToggle = el("button", "note-toggle" + (t.note && t.note.trim() ? " has" : ""), "✎");
+    noteToggle.title = "Add a why-note";
+    noteToggle.onclick = () => {
+      let cn = card.querySelector(".compact-note");
+      if (cn) { cn.remove(); return; }
+      cn = el("div", "compact-note"); cn.append(makeNoteArea(t, noteToggle));
+      card.append(cn); cn.querySelector("textarea").focus();
+    };
+    card.append(noteToggle);
+    if (ctx.seed && ctx.seed.kind === "seed") card.append(mkSplit(ctx, t));
+    if (t.verdict === "dated") paintVerdicts(card, t);
+    return card;
+  }
 
   const l1 = el("div", "line1");
-  l1.append(el("span", "wbadge", "W" + (t.window_index ?? "?")));
-  const title = el("span", "title");
-  if (t.url) { const a = el("a", null, t.title || t.url); a.href = t.url; a.target = "_blank"; a.rel = "noopener"; title.append(a); }
-  else title.textContent = t.title || "(untitled)";
-  l1.append(title);
+  l1.append(badge);
+  if (t.is_current) l1.append(mkCurDot());
+  l1.append(titleBtn);
   if (t.url_missing) l1.append(el("span", "napped", "napped"));
   l1.append(el("span", "cat", t.category));
   card.append(l1);
-
   if (t.url) { const u = el("div", "url"); u.textContent = t.url; card.append(u); }
+  card.append(makeNoteArea(t));
+  const controls = el("div", "controls");
+  controls.append(verdicts);
+  if (ctx.seed && ctx.seed.kind === "seed") controls.append(mkSplit(ctx, t));
+  card.append(controls);
+  if (t.verdict === "dated") paintVerdicts(card, t);
+  return card;
+}
 
+function mkCurDot() { const d = el("span", "curdot"); d.title = "The active tab in its window — what you'd see if you switched to it"; return d; }
+
+function mkSplit(ctx, t) {
+  const sp = el("button", "split", "split out");
+  sp.title = "This tab doesn't belong in this topic — pull it out (remembered)";
+  sp.onclick = () => splitTab(ctx.seed, t);
+  return sp;
+}
+
+function makeNoteArea(t, noteToggle) {
   const ta = el("textarea");
   ta.placeholder = "why is this open? (the note is the point)";
   ta.value = t.note || "";
   if (t.note && t.note.trim()) ta.classList.add("noted");
   let h;
   ta.addEventListener("input", () => {
-    t.note = ta.value;
-    ta.classList.toggle("noted", !!ta.value.trim());
+    t.note = ta.value; ta.classList.toggle("noted", !!ta.value.trim());
+    if (noteToggle) noteToggle.classList.toggle("has", !!ta.value.trim());
     clearTimeout(h);
-    h = setTimeout(async () => { await api("/api/note", { url: t.url, title: t.title, note: ta.value }); }, 500);
+    h = setTimeout(() => api("/api/note", { url: t.url, title: t.title, note: ta.value }), 500);
   });
-  card.append(ta);
+  return ta;
+}
 
-  const controls = el("div", "controls");
-  const vwrap = el("div", "verdicts");
-  VERDICTS.forEach(([val, label]) => {
-    const on = t.verdict === val;
-    const b = el("button", "verdict" + (on ? " on" : "") + (val === "let go" ? " letgo" : "") + (val === "done" ? " done" : ""), label);
-    b.onclick = () => setVerdict(t, on ? "" : val);
-    vwrap.append(b);
-  });
-  controls.append(vwrap);
-
-  if (t.verdict === "dated") {
-    const d = el("input", "datefield"); d.type = "date"; d.value = t.verdict_date || "";
-    d.onchange = () => setVerdict(t, "dated", d.value);
-    controls.append(d);
-  }
-
-  if (ctx.seed && ctx.seed.kind === "seed") {
-    const sp = el("button", "split", "split out");
-    sp.title = "this tab doesn't belong in this topic";
-    sp.onclick = () => splitTab(ctx.seed, t);
-    controls.append(sp);
-  }
-  card.append(controls);
-  return card;
+async function focusTab(t) {
+  if (t.window_id == null || t.tab_index == null) { toast("Can't locate that tab"); return; }
+  toast("Jumping to Safari…");
+  const res = await api("/api/focus", { window_id: t.window_id, tab_index: t.tab_index });
+  if (res && res.error) toast(res.detail || res.error);
 }
 
 async function setVerdict(t, verdict, date) {
   t.verdict = verdict; t.verdict_date = date || "";
+  const card = document.querySelector(`.tab[data-key="${cssEsc(t.key)}"]`);
+  if (card) paintVerdicts(card, t);          // surgical, snappy — no full re-render
+  updateWindowSafe(t);
   const res = await api("/api/verdict", { url: t.url, title: t.title, verdict, date: date || "" });
-  if (res.error) { toast(res.error); return; }
+  if (res && res.error) { toast(res.error); return; }
   if (verdict === "done") toast("Archived to your done log");
-  render();
 }
+
+function updateWindowSafe(t) {
+  if (VIEW !== "windows") return;
+  const w = STATE.windows.find(w => w.tab_keys.includes(t.key));
+  if (!w) return;
+  const head = document.querySelector(`.win-head[data-winid="${cssEsc(String(w.window_id))}"]`);
+  if (!head) return;
+  const safe = w.tab_keys.length && w.tab_keys.map(tabByKey).every(isSettled);
+  head.classList.toggle("safe", !!safe);
+  head.querySelector(".state").textContent = safe
+    ? "safe to close — every tab is noted or let go"
+    : "not yet — note or verdict every tab first";
+}
+
+function cssEsc(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : s.replace(/"/g, '\\"'); }
 
 async function splitTab(seed, t) {
   const gram = seed.id.replace(/^seed:/, "");
   await api("/api/split", { seed: gram, key: t.key });
-  toast("Split remembered");
-  load();
+  toast("Split remembered"); load();
 }
 
 async function closeWindow(w) {
   const n = w.tab_keys.length;
   if (!confirm(`Close Window ${w.window_index}? It has ${n} tab${n>1?"s":""}. This closes the real Safari window. Your notes and done log stay.`)) return;
   const res = await api("/api/close", { type: "window", window_id: w.window_id, confirm: true });
-  if (res.ok) { playCloseSound(); toast("Window closed"); load(); }
-  else toast(res.detail || res.error || "Close failed");
+  if (res.ok) { playCloseSound(); toast("Window closed"); load(); } else toast(res.detail || res.error || "Close failed");
 }
 
 async function closeDupes(d) {
   const n = d.count - 1;
   if (!confirm(`Close ${n} duplicate tab${n>1?"s":""} of this URL, keeping one?\n\n${d.url}`)) return;
   const res = await api("/api/close", { type: "dupes", url: d.url, confirm: true });
-  if (res.ok) { playCloseSound(); toast(`Closed ${res.result.count} extra${res.result.count!==1?"s":""}`); load(); }
-  else toast(res.detail || res.error || "Close failed");
+  if (res.ok) { playCloseSound(); toast(`Closed ${res.result.count} extra${res.result.count!==1?"s":""}`); load(); } else toast(res.detail || res.error || "Close failed");
 }
 
 async function renderDone(main) {
   main.innerHTML = '<div class="empty">Loading&hellip;</div>';
   const data = await api("/api/done-log");
   main.innerHTML = "";
-  const head = el("div", "cluster-head");
-  head.append(el("h2", null, "What you tied off"));
-  main.append(head);
+  const head = el("div", "cluster-head"); head.style.cursor = "default";
+  head.append(el("h2", null, "What you tied off")); main.append(head);
   if (!data.entries.length) { main.append(el("div", "empty", "Nothing in the done log yet. Mark a tab done to start the record.")); return; }
   const card = el("div", "panel"); const b = el("div", "body");
   data.entries.forEach(e => {
     const row = el("div", "log-entry");
     row.append(el("div", "lt", e.title || e.url || "(untitled)"));
-    const meta = el("div", "lm");
-    meta.textContent = (e.note ? e.note + "  ·  " : "") + (e.done_at || "");
-    row.append(meta);
+    row.append(el("div", "lm", (e.note ? e.note + "  ·  " : "") + (e.done_at || "")));
     b.append(row);
   });
-  card.append(b);
-  main.append(card);
+  card.append(b); main.append(card);
+}
+
+function currentSectionIds() {
+  if (!STATE) return [];
+  if (VIEW === "topics") {
+    const ids = STATE.clusters.map(c => c.id);
+    if (STATE.unclustered.length) ids.push("unclustered");
+    return ids;
+  }
+  if (VIEW === "windows") return STATE.windows.map(w => "win:" + w.window_id);
+  return [];
+}
+function syncCollapseAllLabel() {
+  const ids = currentSectionIds();
+  const allCollapsed = ids.length && ids.every(id => COLLAPSED.has(id));
+  $("#collapse-all").textContent = allCollapsed ? "Expand all" : "Collapse all";
 }
 
 $(".views").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-view]"); if (!b) return;
   VIEW = b.dataset.view;
   document.querySelectorAll(".views button[data-view]").forEach(x => x.classList.toggle("on", x === b));
-  if (VIEW === "done") { const m = $("#main"); m.innerHTML = ""; renderDone(m); }
-  else render();
+  render();
 });
+$("#density").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-density]"); if (!b) return;
+  DENSITY = b.dataset.density; localStorage.setItem("le_density", DENSITY);
+  document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+$("#collapse-all").onclick = () => {
+  const ids = currentSectionIds();
+  const allCollapsed = ids.length && ids.every(id => COLLAPSED.has(id));
+  if (allCollapsed) ids.forEach(id => COLLAPSED.delete(id));
+  else ids.forEach(id => COLLAPSED.add(id));
+  saveCollapsed(); render();
+};
 $("#refresh").onclick = load;
 
+document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x.dataset.density === DENSITY));
 load();
 </script>
