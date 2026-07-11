@@ -63,6 +63,11 @@
 
   main { padding: 20px 22px 90px; max-width: 1040px; margin: 0 auto; }
 
+  /* F15: right-aligned "Collapse all" text link above the list. */
+  .listtools { display: flex; justify-content: flex-end; min-height: 20px; margin: -6px 2px 10px; }
+  .linkbtn { background: none; border: 0; color: var(--muted-ink); font-size: 12.5px; cursor: pointer; padding: 4px 2px; }
+  .linkbtn:hover { color: var(--yarn); }
+
   .panels { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
   .panel {
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
@@ -174,6 +179,15 @@
     white-space: nowrap; min-width: 0;
   }
   .title-btn:hover { color: var(--yarn); text-decoration: underline; }
+  /* Faint ↗ after the title: a title-click jumps to Safari (surprising for
+     web-natives), so surface the affordance on hover. Kept as a sibling, not a
+     ::after, so the title's ellipsis can't clip it. */
+  .jump-arrow {
+    flex: none; color: var(--muted-ink); font-size: 12px; cursor: pointer;
+    opacity: 0; transition: opacity .12s; margin-left: -2px;
+  }
+  .line1:hover .jump-arrow, .tab.compact:hover .jump-arrow { opacity: 0.7; }
+  .jump-arrow:hover { color: var(--yarn); opacity: 1; }
   .cat {
     font-size: 11px; color: var(--muted-ink); border: 1px solid var(--line-2);
     border-radius: 5px; padding: 0 6px; flex: none;
@@ -297,17 +311,34 @@
   }
   .toast-action:hover { text-decoration: underline; }
 
-  .intro {
-    display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; padding: 12px 14px;
-    border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--card);
-    font-size: 13.5px; color: var(--muted-ink); box-shadow: var(--shadow);
+  /* F13 first-win checklist card */
+  .firstwin {
+    margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--line-2);
+    border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow);
+    transition: box-shadow .3s, border-color .3s;
   }
-  .intro b { color: var(--ink); font-weight: 600; }
-  .intro .x {
+  .firstwin.celebrate { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+  .fw-head { display: flex; align-items: baseline; gap: 6px; font-size: 14px; margin-bottom: 4px; }
+  .fw-head b { color: var(--ink); font-weight: 600; }
+  .fw-sub { color: var(--muted-ink); font-size: 12.5px; }
+  .fw-head .x {
     margin-left: auto; background: none; border: 0; color: var(--muted-ink);
     cursor: pointer; font-size: 16px; line-height: 1; padding: 0 4px; flex: none;
   }
-  .intro .x:hover { color: var(--yarn); }
+  .fw-head .x:hover { color: var(--yarn); }
+  .fw-quickwin {
+    font-size: 13px; color: var(--green); background: var(--green-soft);
+    border-radius: 8px; padding: 7px 11px; margin: 6px 0 10px;
+  }
+  .fw-steps { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .fw-step { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; color: var(--ink); }
+  .fw-check {
+    flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-2);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
+    color: var(--muted-ink); line-height: 1; transition: background .15s, border-color .15s, color .15s;
+  }
+  .fw-step.done .fw-check { background: var(--green); border-color: var(--green); color: #fff; }
+  .fw-step.done .fw-label { color: var(--muted-ink); text-decoration: line-through; text-decoration-color: var(--line-2); }
 </style>
 
 <header>
@@ -321,14 +352,13 @@
       <button data-view="topics" class="on">Topics</button>
       <button data-view="todos">To dos<span class="vbadge" id="todo-badge"></span></button>
       <button data-view="windows">Windows</button>
-      <button data-view="done">Done log</button>
+      <button data-view="done">Done</button>
     </div>
     <span class="actions">
       <span class="seg" id="density">
         <button data-density="comfortable" class="on">Comfortable</button>
         <button data-density="compact">Compact</button>
       </span>
-      <button class="btn" id="collapse-all">Collapse all</button>
       <button class="btn" id="refresh">Refresh</button>
     </span>
   </div>
@@ -348,7 +378,7 @@ let COLLAPSED = new Set(JSON.parse(localStorage.getItem("le_collapsed") || "[]")
 const VERDICTS = [
   ["do", "Do", "Do it — an action to take"],
   ["read", "Read", "Read it later"],
-  ["dated", "Dated", "Schedule it for a date — pick when"],
+  ["dated", "Date", "Schedule it for a date — pick when"],
   ["done", "Done", "Done — archive it to your done log"],
   ["let go", "Let go", "Let it go — fine to close, no note needed"],
 ];
@@ -483,10 +513,11 @@ function render() {
   const sy = window.scrollY;
   const main = $("#main"); main.innerHTML = "";
   updateTodoBadge();
-  maybeIntro(main);
+  maybeFirstWin(main);
   if (VIEW === "done") { renderDone(main); return; }
   if (VIEW === "todos") { renderTodos(main); window.scrollTo(0, sy); return; }
   main.appendChild(renderSpecialPanels());
+  main.append(makeCollapseLink());     // F15: a text link above the list, not header chrome
   if (VIEW === "topics") renderTopics(main); else renderWindows(main);
   syncCollapseAllLabel();
   window.scrollTo(0, sy);
@@ -494,18 +525,100 @@ function render() {
 
 function tabByKey(k) { return STATE.tabs[k]; }
 
-// First-run explainer: the note -> verdict -> green window -> close loop is only
-// learnable by osmosis otherwise. One dismissible line, remembered per browser.
-function maybeIntro(main) {
-  if (localStorage.getItem("le_seen_intro")) return;
-  const box = el("div", "intro");
-  const txt = el("div");
-  txt.innerHTML = "<b>Every tab is a loose end.</b> Note why it's open, give it a verdict — when a whole window is settled it turns green and you can close it without losing the intent.";
-  box.append(txt);
-  const x = el("button", "x", "×"); x.title = "Got it";
-  x.onclick = () => { localStorage.setItem("le_seen_intro", "1"); box.remove(); };
-  box.append(x);
+// F13 — guided first win. The note -> verdict -> green-window -> close loop is
+// only learnable by osmosis otherwise, so a stranger gets a live 3-step
+// checklist that checks itself off as they do the REAL thing (not a tour). It
+// leads with a zero-risk quick win when one exists (duplicates / an empty
+// window), self-dismisses forever once all three are done, and is dismissible
+// anytime. Remembered per browser via localStorage.
+const FIRSTWIN_STEPS = [
+  ["note",   "Write a why-note on any tab"],
+  ["verdict","Pick what it is: Do, Read, Date, Done, or Let go"],
+  ["green",  "When every tab in a window is settled it turns green — close it and nothing is lost"],
+];
+
+function firstWinDone() { return !!localStorage.getItem("le_firstwin_done"); }
+function dismissFirstWin() {
+  localStorage.setItem("le_firstwin_done", "1");
+  const c = $("#firstwin"); if (c) c.remove();
+}
+
+// Live step state, read straight from STATE so it reflects real actions.
+function firstWinState() {
+  const tabs = STATE ? Object.values(STATE.tabs) : [];
+  return {
+    note:    tabs.some(t => t.note && t.note.trim()),
+    verdict: tabs.some(t => t.verdict),
+    green:   (STATE && STATE.windows || []).some(w => prog(w.tab_keys).ready),
+  };
+}
+
+// The zero-risk opener: prefer duplicates (closing extras keeps the first), then
+// a genuinely empty window (a lone blank/new tab). null when there's no freebie.
+function firstWinQuickWin() {
+  if (!STATE) return null;
+  const extras = (STATE.groups.duplicates || []).reduce((n, d) => n + (d.count - 1), 0);
+  if (extras > 0)
+    return `Start easy: you have ${extras} duplicate tab${extras !== 1 ? "s" : ""} — closing extras keeps one and risks nothing.`;
+  const empty = (STATE.windows || []).filter(w => {
+    return w.tab_keys.every(k => {
+      const t = tabByKey(k); if (!t) return false;
+      const title = (t.title || "").trim().toLowerCase();
+      return !t.url && (title === "" || title === "(untitled)" || title === "new tab" || title === "start page" || title === "favorites");
+    });
+  }).length;
+  if (empty > 0)
+    return `Start easy: you have ${empty} empty window${empty !== 1 ? "s" : ""} — closing ${empty !== 1 ? "them" : "it"} risks nothing.`;
+  return null;
+}
+
+function maybeFirstWin(main) {
+  if (firstWinDone()) return;
+  const st = firstWinState();
+  const box = el("div", "firstwin"); box.id = "firstwin";
+
+  const head = el("div", "fw-head");
+  head.append(el("b", null, "First win"));
+  head.append(el("span", "fw-sub", "— three steps, then this disappears."));
+  const x = el("button", "x", "×"); x.title = "Dismiss"; x.onclick = dismissFirstWin;
+  head.append(x);
+  box.append(head);
+
+  const qw = firstWinQuickWin();
+  if (qw) box.append(el("div", "fw-quickwin", qw));
+
+  const ol = el("div", "fw-steps");
+  FIRSTWIN_STEPS.forEach(([id, label]) => {
+    const step = el("div", "fw-step" + (st[id] ? " done" : "")); step.dataset.step = id;
+    step.append(el("span", "fw-check", st[id] ? "✓" : "○"));
+    step.append(el("span", "fw-label", label));
+    ol.append(step);
+  });
+  box.append(ol);
   main.append(box);
+}
+
+// Surgically re-check the card between full renders (note save, verdict flip),
+// and fire the one-time celebration + permanent dismiss when all three land.
+function refreshFirstWin() {
+  if (firstWinDone()) return;
+  const card = $("#firstwin"); if (!card) return;
+  const st = firstWinState();
+  let allDone = true;
+  FIRSTWIN_STEPS.forEach(([id]) => {
+    if (!st[id]) allDone = false;
+    const step = card.querySelector(`.fw-step[data-step="${id}"]`); if (!step) return;
+    step.classList.toggle("done", st[id]);
+    step.querySelector(".fw-check").textContent = st[id] ? "✓" : "○";
+  });
+  if (allDone) celebrateFirstWin(card);
+}
+
+function celebrateFirstWin(card) {
+  card.classList.add("celebrate");
+  const sub = card.querySelector(".fw-sub");
+  if (sub) sub.textContent = "— you've got the loop. 🎉";
+  setTimeout(dismissFirstWin, 2400);
 }
 
 function renderSpecialPanels() {
@@ -547,7 +660,7 @@ function renderSpecialPanels() {
     p.append(b); wrap.append(p);
   }
   if (g.homepages.length) {
-    const p = mk("Homepages", "ambient — not really intents", g.homepages.length);
+    const p = mk("Homepages", "always open anyway", g.homepages.length);
     const b = el("div", "body");
     g.homepages.forEach(k => {
       const t = tabByKey(k); if (!t) return;
@@ -620,7 +733,7 @@ function renderTopics(main) {
     const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
     const head = el("div", "cluster-head");
     head.append(el("span", "chev", "▾"));
-    head.append(el("h2", null, "Unclustered"));
+    head.append(el("h2", null, "Everything else"));
     head.append(el("span", "n", `${STATE.unclustered.length} tabs — no shared topic yet`));
     head.onclick = () => toggleSection(id, box);
     box.append(head);
@@ -715,7 +828,7 @@ function mkLetGoClose(t) {
 }
 
 async function confirmCloseTab(t) {
-  if (!t.url) { toast("Can't close a napped tab by itself — close its window instead"); return; }
+  if (!t.url) { toast("Can't close an asleep tab by itself — close its window instead"); return; }
   if (!confirm(`Close this tab now?\n\n${t.title || t.url}\n\nThis closes the real Safari tab. Your notes and done log stay.`)) return;
   const res = await api("/api/close", { type: "tab", url: t.url, confirm: true });
   if (res.ok) { playCloseSound(); toast("Tab closed"); load(); }
@@ -744,7 +857,8 @@ function tabCard(t, ctx) {
     card.append(badge);
     if (t.is_current) card.append(mkCurDot());
     card.append(titleBtn);
-    if (t.url_missing) card.append(el("span", "napped", "napped"));
+    card.append(mkJumpArrow(t));
+    if (t.url_missing) card.append(mkAsleep());
     card.append(verdicts);
     const noteToggle = el("button", "note-toggle" + (t.note && t.note.trim() ? " has" : ""), "✎");
     noteToggle.title = "Add a why-note";
@@ -768,7 +882,8 @@ function tabCard(t, ctx) {
   l1.append(badge);
   if (t.is_current) { l1.append(mkCurDot()); l1.append(el("span", "curlabel", "current")); }
   l1.append(titleBtn);
-  if (t.url_missing) l1.append(el("span", "napped", "napped"));
+  l1.append(mkJumpArrow(t));
+  if (t.url_missing) l1.append(mkAsleep());
   l1.append(el("span", "cat", t.category));
   card.append(l1);
   if (t.url) { const u = el("div", "url"); u.textContent = t.url; card.append(u); }
@@ -782,6 +897,21 @@ function tabCard(t, ctx) {
 }
 
 function mkCurDot() { const d = el("span", "curdot"); d.title = "The active tab in its window — what you'd see if you switched to it"; return d; }
+
+function mkJumpArrow(t) {
+  const a = el("span", "jump-arrow", "↗");
+  a.title = "Jump to this tab in Safari";
+  a.onclick = () => focusTab(t);
+  return a;
+}
+
+// A Safari-suspended tab: title survives, URL doesn't. "asleep" is self-evident
+// where the old "napped" needed founder-brain.
+function mkAsleep() {
+  const s = el("span", "napped", "asleep");
+  s.title = "Safari hasn't loaded this tab since restart — its address comes back when you visit it";
+  return s;
+}
 
 function mkSplit(ctx, t) {
   const sp = el("button", "split", "not this topic");
@@ -811,6 +941,7 @@ function makeNoteArea(t, noteToggle) {
     if (noteToggle) noteToggle.classList.toggle("has", !!ta.value.trim());
     clearTimeout(h); pending = true;
     h = setTimeout(save, 500);
+    refreshFirstWin();   // step 1 checks off the moment a note has content
   });
   // Flush the debounce on any exit path: losing focus, and (via _flushNote)
   // right before a caller removes the node. Without this the last keystrokes
@@ -842,6 +973,7 @@ async function setVerdict(t, verdict, date) {
   if (VIEW === "windows") updateWindowSafe(t);
   else if (VIEW === "topics") updateClusterMeter(t);
   updateTodoBadge();                          // do/dated/read may shift the count
+  refreshFirstWin();                          // steps 2 (verdict) & 3 (green window)
   const res = await api("/api/verdict", { url: t.url, title: t.title, verdict, date: date || "" });
   if (res && res.error) { toast(res.error); return; }
 
@@ -903,7 +1035,7 @@ async function unsplitTab(gram, key) {
 function destinationOf(key) {
   const c = (STATE.clusters || []).find(c => c.tab_keys.includes(key));
   if (c) return c.label;
-  if ((STATE.unclustered || []).includes(key)) return "Unclustered";
+  if ((STATE.unclustered || []).includes(key)) return "Everything else";
   return "elsewhere";
 }
 
@@ -996,7 +1128,7 @@ function renderTodos(main) {
   const reading = Object.values(STATE.tabs).filter(t => t.verdict === "read");
   if (!tabs.length && !reading.length) {
     main.append(el("div", "empty",
-      "No to-dos yet. Give a tab a “Do” or “Dated” verdict in Topics and it shows up here to knock out."));
+      "No to-dos yet. Give a tab a “Do” or “Date” verdict in Topics and it shows up here to knock out."));
     return;
   }
   const byBucket = {};
@@ -1065,7 +1197,7 @@ async function checkOffTodo(t) {
 }
 
 async function closeTabNow(t) {
-  if (!t.url) { toast("Can't close a napped tab by itself — close its window instead"); return; }
+  if (!t.url) { toast("Can't close an asleep tab by itself — close its window instead"); return; }
   const res = await api("/api/close", { type: "tab", url: t.url, confirm: true });
   if (res.ok) { playCloseSound(); toast("Tab closed"); load(); }
   else toast(res.detail || res.error || "Close failed");
@@ -1098,10 +1230,31 @@ function currentSectionIds() {
   if (VIEW === "windows") return STATE.windows.map(w => "win:" + w.window_id);
   return [];
 }
-function syncCollapseAllLabel() {
+// F15: "Collapse all" is a quiet right-aligned text link above the list (only
+// in views with collapsible sections), no longer header chrome.
+function makeCollapseLink() {
+  const row = el("div", "listtools");
+  if (VIEW === "topics" || VIEW === "windows") {
+    const btn = el("button", "linkbtn", "Collapse all"); btn.id = "collapse-all";
+    btn.onclick = toggleCollapseAll;
+    row.append(btn);
+  }
+  return row;
+}
+
+function toggleCollapseAll() {
   const ids = currentSectionIds();
   const allCollapsed = ids.length && ids.every(id => COLLAPSED.has(id));
-  $("#collapse-all").textContent = allCollapsed ? "Expand all" : "Collapse all";
+  if (allCollapsed) ids.forEach(id => COLLAPSED.delete(id));
+  else ids.forEach(id => COLLAPSED.add(id));
+  saveCollapsed(); render();
+}
+
+function syncCollapseAllLabel() {
+  const link = $("#collapse-all"); if (!link) return;
+  const ids = currentSectionIds();
+  const allCollapsed = ids.length && ids.every(id => COLLAPSED.has(id));
+  link.textContent = allCollapsed ? "Expand all" : "Collapse all";
 }
 
 $(".views").addEventListener("click", (e) => {
@@ -1116,13 +1269,6 @@ $("#density").addEventListener("click", (e) => {
   document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x === b));
   render();
 });
-$("#collapse-all").onclick = () => {
-  const ids = currentSectionIds();
-  const allCollapsed = ids.length && ids.every(id => COLLAPSED.has(id));
-  if (allCollapsed) ids.forEach(id => COLLAPSED.delete(id));
-  else ids.forEach(id => COLLAPSED.add(id));
-  saveCollapsed(); render();
-};
 $("#refresh").onclick = load;
 
 // Closing/hiding the page flushes any note still inside its 500ms debounce.

@@ -1,0 +1,106 @@
+"""Guard rails on the visible UI copy in index.html.
+
+The design/stranger audits turn on exact words ("read every visible string out
+loud"). These are cheap grep-style assertions that keep the renamed terms from
+creeping back and keep deleted controls deleted. index.html is a single static
+file with no build step, so a substring check over its text is a faithful proxy
+for what a user sees.
+"""
+
+import os
+import unittest
+
+HTML_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                         "index.html")
+
+
+class UICopyTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(HTML_PATH, encoding="utf-8") as f:
+            cls.html = f.read()
+
+    def assertPresent(self, needle):
+        self.assertIn(needle, self.html, f"expected to find {needle!r} in index.html")
+
+    def assertAbsent(self, needle):
+        self.assertNotIn(needle, self.html, f"did NOT expect {needle!r} in index.html")
+
+
+class TestF11SortToggleGone(UICopyTest):
+    def test_no_sort_control_or_state(self):
+        self.assertAbsent('id="sort"')
+        self.assertAbsent("data-sort")
+        self.assertAbsent("le_sort")
+        self.assertAbsent("readyCompare")
+        self.assertAbsent("Closeable first")
+
+    def test_ready_shelf_exists(self):
+        self.assertPresent("ready-shelf")
+        self.assertPresent("ready to close — every tab settled")
+
+
+class TestF12SplitsDemoted(UICopyTest):
+    def test_no_split_wording_in_ui(self):
+        self.assertAbsent("Remembered splits")
+        self.assertAbsent(">Unmake<")
+        self.assertAbsent('"Unmake"')
+
+    def test_pulled_out_footnote_and_put_back(self):
+        self.assertPresent("pulled out of topics")
+        self.assertPresent("Put back")
+
+
+class TestF14Renames(UICopyTest):
+    def test_dated_chip_is_now_date(self):
+        # the code value stays "dated"; the visible label is "Date"
+        self.assertPresent('["dated", "Date"')
+        self.assertAbsent('["dated", "Dated"')
+
+    def test_napped_is_now_asleep(self):
+        self.assertPresent('"napped", "asleep"')      # class stays, label is asleep
+        self.assertAbsent('"napped", "napped"')
+        self.assertPresent("its address comes back when you visit it")  # new tooltip
+
+    def test_ambient_copy_replaced(self):
+        self.assertPresent("always open anyway")
+        self.assertAbsent("not really intents")
+
+    def test_unclustered_is_everything_else(self):
+        self.assertPresent("Everything else")
+        self.assertAbsent('"Unclustered"')            # no visible label (code var stays)
+
+    def test_done_log_tab_is_done(self):
+        self.assertPresent('data-view="done">Done<')
+        self.assertAbsent(">Done log<")
+
+    def test_hover_jump_arrow_affordance(self):
+        self.assertPresent("jump-arrow")
+        self.assertPresent("↗")
+
+
+class TestF13FirstWin(UICopyTest):
+    def test_checklist_replaces_intro(self):
+        self.assertPresent("le_firstwin_done")
+        self.assertAbsent("le_seen_intro")
+
+    def test_three_steps_name_the_chips(self):
+        self.assertPresent("Write a why-note on any tab")
+        self.assertPresent("Do, Read, Date, Done, or Let go")
+        self.assertPresent("turns green")
+
+    def test_quick_win_opener(self):
+        self.assertPresent("Start easy")
+        self.assertPresent("risks nothing")
+
+
+class TestF15HeaderDiet(UICopyTest):
+    def test_collapse_all_is_a_text_link_not_header_button(self):
+        # header button removed; a rebuilt link lives above the list
+        self.assertAbsent('class="btn" id="collapse-all"')
+        self.assertPresent("makeCollapseLink")
+        self.assertPresent("linkbtn")
+
+
+if __name__ == "__main__":
+    unittest.main()
