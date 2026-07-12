@@ -36,6 +36,7 @@ A window is just where things happened to land. Tangents open in whatever window
 - **Safe-to-close, by window.** In the Windows view, a window turns **green** once every tab in it is settled; the green ones float up into a "Ready to close" shelf at the top. Green means *you* may close it — nothing is ever closed by the machine.
 - **Four views, one loop.** **Topics** (what is all this?) → **To dos** (knock them out, bucketed by urgency + grouped by topic) → **Windows** (close what's settled) → **Done** (what you tied off). Plus **By category** — a second lens on the same tabs (Dev, Shopping, Reading, …) when topic clusters aren't the grouping you need.
 - **Guided first run.** A live 3-step checklist teaches the note → verdict → green-window → close loop on your *real* tabs, then disappears for good.
+- **Export as AI brief.** One button per topic cluster copies its tabs — URLs, your notes, your verdicts — as a markdown brief you can paste into any AI: *"help me knock out these loose ends."* No API key, no network call, no LLM in the app; the AI stays outside, you paste the brief wherever you already work.
 - **Done log.** Marking a tab **Done** archives it (title + note + date). Closing a window never deletes history. "What did I actually tie off this week?" becomes a query.
 - **Set aside.** Homepages (Gmail, X, YouTube), localhost dev servers with port numbers, duplicate tabs, search-results tabs (the query you typed *is* the intent), and video/watch pages each get their own spot in the sidebar — set aside, out of the way of real triage.
 - **Asleep-tab safe.** Safari nulls a suspended ("asleep") tab's URL but keeps its title. Loose Ends keys notes on the URL *and* the title, so a note never vanishes when Safari suspends a tab — and reattaches when it wakes.
@@ -141,7 +142,7 @@ Tests never touch Safari — the extractor is mocked, so the suite is safe to ru
 
 AI/LLM anything · auto-close · background daemons · accounts/sync · notifications.
 
-**Queued for v1:** *Export cluster as AI brief* — one button that turns a cluster into a markdown brief (URLs + notes + verdicts) you can paste into any AI: *"help me knock out these loose ends."*
+**Queued for v1:** *semantic clustering* — local, offline embeddings so "Lars Turns Pink" joins the Steven Universe cluster without sharing a word — and *clustering on page content*, not just titles. Both stay LLM-free at runtime. (The AI-brief export that was queued here has shipped — see *Export as AI brief* above.)
 
 **The v2 direction — a real browser extension.** No Python server, no Automation-permission dance, and (on Chrome) it can even replace your new-tab page. It reuses this UI and this window-blind clustering; only the Safari-via-AppleScript backend is swapped for the `browser.tabs` API. Chrome-first (no Apple account needed), with a Safari build once the Apple Developer license lands. The working scaffold lives in [`extension/`](extension/) — loadable unpacked today.
 

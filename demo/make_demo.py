@@ -156,6 +156,31 @@ def build_shim(payload, done_entries):
     return false;
   }
 
+  function buildBrief(label, tabs, today) {   // mirrors app/brief.py build_brief()
+    const n = tabs.length;
+    const lines = [
+      "# Loose end: " + label,
+      n + " tab" + (n === 1 ? "" : "s") + " · noted " + today,
+      "",
+    ];
+    for (const t of tabs) {
+      const ref = (t.url || "").trim() || (t.title || "").trim() || "(untitled)";
+      lines.push("- " + ref);
+      const parts = [];
+      const note = t.note || "";
+      if (note.trim()) parts.push('note: "' + note + '"');   // verbatim
+      const v = (t.verdict || "").trim();
+      let vs = "";
+      if (v === "dated") { const d = (t.verdict_date || "").trim(); vs = d ? "dated " + d : "dated"; }
+      else if (v) vs = v;
+      if (vs) parts.push("verdict: " + vs);
+      if (parts.length) lines.push("  " + parts.join("  "));
+    }
+    lines.push("");
+    lines.push("Help me knock out these loose ends.");
+    return lines.join("\\n") + "\\n";
+  }
+
   function findTab(url, title) {
     const tabs = Object.values(DEMO.tabs);
     return tabs.find(t => (url && t.url === url) || (!t.url && title && t.title === title))
@@ -191,9 +216,18 @@ def build_shim(payload, done_entries):
     return JSON.parse(JSON.stringify(DEMO));
   }
 
-  function handle(path, body) {
+  function handle(path, body, url) {
     if (path === "/api/tabs") return snapshot();
     if (path === "/api/done-log") return { entries: DONE.slice() };
+    if (path === "/api/brief") {
+      const m = /[?&]cluster=([^&]*)/.exec(url || "");
+      const cid = m ? decodeURIComponent(m[1]) : "";
+      const c = DEMO.clusters.find(c => c.id === cid);
+      if (!c) return { error: "cluster_not_found" };
+      const tabs = c.tab_keys.map(k => DEMO.tabs[k]).filter(Boolean);
+      const today = new Date().toISOString().slice(0, 10);
+      return buildBrief(c.label, tabs, today);   // a string -> served as markdown
+    }
     if (path === "/api/note") {
       const t = findTab(body.url, body.title);
       if (t) t.note = body.note || "";
@@ -265,7 +299,12 @@ def build_shim(payload, done_entries):
     if (!url.startsWith("/api/")) return realFetch(input, opt);
     let body = {};
     try { body = opt && opt.body ? JSON.parse(opt.body) : {}; } catch (e) {}
-    const res = handle(url.split("?")[0], body);
+    const res = handle(url.split("?")[0], body, url);
+    if (typeof res === "string") {   // the brief comes back as raw markdown
+      return Promise.resolve(new Response(res, {
+        status: 200, headers: { "Content-Type": "text/markdown; charset=utf-8" },
+      }));
+    }
     return Promise.resolve(new Response(JSON.stringify(res), {
       status: 200, headers: { "Content-Type": "application/json" },
     }));

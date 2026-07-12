@@ -169,6 +169,19 @@ class TestBatch3Sidebar(UICopyTest):
         self.assertPresent("renderHomepages")
 
 
+class TestAIBriefExport(UICopyTest):
+    def test_brief_button_and_toast_copy(self):
+        # the per-cluster button label and the confirm toast, verbatim
+        self.assertPresent("Export as AI brief")
+        self.assertPresent("Brief copied — paste it into any AI.")
+
+    def test_brief_export_is_wired(self):
+        self.assertPresent("function exportBrief")
+        self.assertPresent("/api/brief?cluster=")
+        # copy-to-clipboard first: no share/send-to integration
+        self.assertPresent("navigator.clipboard")
+
+
 class TestBatch3MacNative(UICopyTest):
     def test_translucent_toolbar_and_reduced_motion(self):
         self.assertPresent("backdrop-filter")

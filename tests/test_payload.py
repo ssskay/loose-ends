@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import server  # noqa: E402
 from app import store  # noqa: E402
+from app.brief import build_brief  # noqa: E402
 
 
 def rawtab(widx, wid, tidx, title, url="", is_current=False):
@@ -167,6 +168,38 @@ class TestAmbientGrouping(PayloadTest):
         clustered |= set(payload["unclustered"])
         self.assertFalse(clustered & set(g["searches"]))
         self.assertFalse(clustered & set(g["media"]))
+
+
+class TestBriefFromPayload(PayloadTest):
+    """The /api/brief path: pick a cluster from the live payload, render it.
+
+    This mirrors what _handle_brief does (cluster lookup by id -> map tab_keys
+    to tab dicts -> build_brief) without HTTP plumbing, so it stays Safari-free.
+    """
+
+    def test_seed_cluster_renders_notes_and_verdicts(self):
+        self.mock_extract([
+            rawtab(1, "w1", 1, "Steven Universe Future finale", "https://x.com/1"),
+            rawtab(1, "w1", 2, "Steven Universe gem timeline", "https://x.com/2"),
+            rawtab(1, "w1", 3, "Steven Universe Peridot arc", "https://x.com/3"),
+        ])
+        store.set_note(self.conn, "https://x.com/1",
+                       "Steven Universe Future finale", "watch the finale first")
+        store.set_verdict(self.conn, "https://x.com/1",
+                          "Steven Universe Future finale", "do")
+        store.set_verdict(self.conn, "https://x.com/2",
+                          "Steven Universe gem timeline", "read")
+        payload = self.build()
+        c = next(c for c in payload["clusters"] if c["label"] == "Steven Universe")
+        tabs = [payload["tabs"][k] for k in c["tab_keys"] if k in payload["tabs"]]
+        md = build_brief(c["label"], tabs)
+
+        self.assertIn("# Loose end: Steven Universe", md)
+        self.assertIn("3 tabs", md)
+        self.assertIn('note: "watch the finale first"', md)
+        self.assertIn("verdict: do", md)
+        self.assertIn("verdict: read", md)
+        self.assertTrue(md.rstrip().endswith("Help me knock out these loose ends."))
 
 
 if __name__ == "__main__":

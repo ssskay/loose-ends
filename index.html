@@ -197,6 +197,7 @@
   .meter-num { font-size: 12px; color: var(--muted-ink); font-variant-numeric: tabular-nums; }
   .cluster-head .meter { margin-left: auto; }
   .cluster-head .n { margin-left: 10px; }
+  .cluster-head .brief-btn { margin-left: 12px; white-space: nowrap; }
 
   /* Muted informational banner, shown only when NO window is ready yet. */
   .ready-banner {
@@ -502,6 +503,36 @@ async function api(path, body) {
   const opt = body ? { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) } : {};
   const r = await fetch(path, opt);
   return r.json();
+}
+
+// Copy text to the clipboard. navigator.clipboard works on localhost (a secure
+// context) and on the https demo; the textarea path is a belt-and-suspenders
+// fallback for anything older.
+async function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.append(ta); ta.focus(); ta.select();
+  try { document.execCommand("copy"); } finally { ta.remove(); }
+}
+
+// Export a topic cluster as a markdown brief and copy it. The AI stays OUTSIDE
+// Loose Ends — this just hands you the notes + verdicts you already wrote, to
+// paste wherever you already work.
+async function exportBrief(c) {
+  try {
+    const res = await fetch(`/api/brief?cluster=${encodeURIComponent(c.id)}`);
+    if (!res.ok) { toast("Couldn't build the brief — hit Refresh and try again"); return; }
+    const md = await res.text();
+    await copyText(md);
+    toast("Brief copied — paste it into any AI.");
+  } catch (e) {
+    toast("Couldn't copy the brief — check clipboard permission");
+  }
 }
 
 // MIRRORS serve.py is_settled() — the two MUST stay in lockstep. If you change
@@ -962,6 +993,10 @@ function renderTopics(main) {
     head.append(el("span", "kind", c.kind === "seed" ? "topic" : "domain"));
     head.append(makeMeter(c.tab_keys));
     head.append(el("span", "n", `${c.tab_keys.length} tabs`));
+    const brief = el("button", "linkbtn brief-btn", "Export as AI brief");
+    brief.title = "Copy this topic's notes + verdicts as a markdown brief to paste into any AI";
+    brief.onclick = (e) => { e.stopPropagation(); exportBrief(c); };
+    head.append(brief);
     head.onclick = () => toggleSection(c.id, box);
     box.append(head);
     const body = el("div", "cluster-body");

@@ -21,10 +21,11 @@ anything without confirm=true. Everything else is look-don't-touch.
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from . import REPO_ROOT, closer, focuser, store
 from .applog import logger
+from .brief import build_brief
 from .clustering import cluster_tabs, titleize
 from .extractor import SafariUnavailable, extract_tabs
 from .keys import (
@@ -222,6 +223,14 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _send_text(self, text, content_type, status=200):
+        body = text.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def _read_json(self):
         length = int(self.headers.get("Content-Length", 0) or 0)
         if not length:
@@ -256,7 +265,36 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json({"entries": store.done_log(conn)})
             finally:
                 conn.close()
+        if path == "/api/brief":
+            return self._handle_brief(urlparse(self.path).query)
         return self._send_json({"error": "not_found"}, status=404)
+
+    def _handle_brief(self, query):
+        """GET /api/brief?cluster=<id> -> a markdown brief of that cluster.
+
+        Pure text: build_brief turns the cluster's tabs + their stored
+        notes/verdicts/dates into markdown to paste into any AI. No LLM, no
+        network — the AI stays outside Loose Ends.
+        """
+        cid = (parse_qs(query).get("cluster", [""])[0]) or ""
+        if not cid:
+            return self._send_json({"error": "cluster required"}, status=400)
+        conn = store.connect()
+        try:
+            payload = build_payload(conn)
+        except SafariUnavailable as e:
+            logger.info("brief extract failed: %s", e)
+            return self._send_json({"error": "safari_unavailable", "detail": str(e)},
+                                   status=503)
+        finally:
+            conn.close()
+        cluster = next((c for c in payload["clusters"] if c["id"] == cid), None)
+        if cluster is None:
+            return self._send_json({"error": "cluster_not_found"}, status=404)
+        tabs = [payload["tabs"][k] for k in cluster["tab_keys"] if k in payload["tabs"]]
+        md = build_brief(cluster["label"], tabs)
+        logger.info("brief: cluster=%s tabs=%d", cid, len(tabs))
+        return self._send_text(md, "text/markdown; charset=utf-8")
 
     # -- POST --------------------------------------------------------------
     def do_POST(self):
