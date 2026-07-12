@@ -119,7 +119,7 @@ Safari ──AppleScript (read-only poll)──▶ Python stdlib server ──�
 ### Tests
 
 ```sh
-python3 -m pytest        # the whole suite (60 tests), or run one file directly:
+python3 -m pytest        # the whole suite, or run one file directly:
 python3 tests/test_keys.py         # keying survives naps in both directions
 python3 tests/test_clustering.py   # the rhythm-heaven / steven-universe / ditto fixture
 python3 tests/test_settled.py      # the per-verdict "safe to close" rule
