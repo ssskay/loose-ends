@@ -1,9 +1,19 @@
 function show(enabled, useSettingsInsteadOfPreferences) {
+    const on = document.getElementsByClassName('state-on')[0];
+    const off = document.getElementsByClassName('state-off')[0];
+    const unknown = document.getElementsByClassName('state-unknown')[0];
+    const button = document.getElementsByClassName('open-preferences')[0];
+
     if (useSettingsInsteadOfPreferences) {
-        document.getElementsByClassName('state-on')[0].innerText = "Loose Ends’s extension is currently on. You can turn it off in the Extensions section of Safari Settings.";
-        document.getElementsByClassName('state-off')[0].innerText = "Loose Ends’s extension is currently off. You can turn it on in the Extensions section of Safari Settings.";
-        document.getElementsByClassName('state-unknown')[0].innerText = "You can turn on Loose Ends’s extension in the Extensions section of Safari Settings.";
-        document.getElementsByClassName('open-preferences')[0].innerText = "Quit and Open Safari Settings…";
+        on.innerText = "The extension is on. Click the Loose Ends button in Safari’s toolbar to start. You can turn it off in Safari Settings ▸ Extensions.";
+        off.innerText = "The extension is currently off. Turn it on in Safari Settings ▸ Extensions to start.";
+        unknown.innerText = "You can turn on the Loose Ends extension in Safari Settings ▸ Extensions.";
+        button.innerText = "Quit and Open Safari Settings…";
+    } else {
+        on.innerText = "The extension is on. Click the Loose Ends button in Safari’s toolbar to start. You can turn it off in Safari Preferences ▸ Extensions.";
+        off.innerText = "The extension is currently off. Turn it on in Safari Preferences ▸ Extensions to start.";
+        unknown.innerText = "You can turn on the Loose Ends extension in Safari Preferences ▸ Extensions.";
+        button.innerText = "Quit and Open Safari Extensions Preferences…";
     }
 
     if (typeof enabled === "boolean") {

@@ -110,32 +110,10 @@ async function load() {
   $("#main").innerHTML = '<div class="empty">Reading Safari&hellip;</div>';
   let data;
   try { data = await api("/api/tabs"); }
-  catch (e) { $("#main").innerHTML = '<div class="empty">Could not reach the server.</div>'; return; }
-  if (data.error === "safari_unavailable") { renderPermission(data.detail); return; }
+  catch (e) { $("#main").innerHTML = '<div class="empty">Could not read your Safari tabs.</div>'; return; }
   STATE = data;
   $("#counts").textContent = `${data.counts.tabs} tabs · ${data.counts.windows} windows`;
   render();
-}
-
-function renderPermission(detail) {
-  STATE = null; $("#counts").textContent = "";
-  const m = $("#main"); m.innerHTML = "";
-  const box = el("div", "perm");
-  box.append(el("h2", null, "Let Loose Ends read your Safari windows"));
-  const p = el("p"); p.style.color = "var(--muted-ink)";
-  p.textContent = "This is macOS asking permission the first time — not a bug. Loose Ends only reads your tabs (and only closes a window when you click close). Grant it once:";
-  box.append(p);
-  const ol = el("ol");
-  ["Open System Settings → Privacy & Security → Automation.",
-   "Find Terminal (or whichever app is running python3).",
-   "Turn on the switch for Safari underneath it.",
-   "Come back and hit Refresh."].forEach(s => ol.append(el("li", null, s)));
-  box.append(ol);
-  const path = el("p"); path.innerHTML = 'Full path: <code>System Settings → Privacy &amp; Security → Automation → Terminal → Safari</code>';
-  box.append(path);
-  if (detail) { const d = el("p"); d.style.color = "var(--muted-ink)"; d.style.fontSize = "12.5px"; d.textContent = "macOS said: " + detail; box.append(d); }
-  const btn = el("button", "btn", "Refresh"); btn.onclick = load; box.append(btn);
-  m.append(box);
 }
 
 function render() {

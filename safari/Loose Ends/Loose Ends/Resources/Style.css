@@ -1,34 +1,114 @@
+:root {
+    color-scheme: light dark;
+
+    --bg: #ffffff;
+    --card: #f5f5f7;
+    --ink: #1d1d1f;
+    --muted: #6e6e73;
+    --line: rgba(0, 0, 0, 0.10);
+    --accent: #0a84ff;
+    --ok: #34c759;
+    --off: #ff9f0a;
+    --radius: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #1e1e1e;
+        --card: #2a2a2c;
+        --ink: #f5f5f7;
+        --muted: #a1a1a6;
+        --line: rgba(255, 255, 255, 0.12);
+    }
+}
+
 * {
+    box-sizing: border-box;
     -webkit-user-select: none;
     -webkit-user-drag: none;
     cursor: default;
 }
 
-:root {
-    color-scheme: light dark;
-
-    --spacing: 20px;
-}
-
-html {
+html,
+body {
+    margin: 0;
     height: 100%;
 }
 
 body {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-
-    gap: var(--spacing);
-    margin: 0 calc(var(--spacing) * 2);
-    height: 100%;
-
-    font: -apple-system-short-body;
-    text-align: center;
+    font: 13px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    padding: 18px 20px 22px;
 }
 
-body:not(.state-on, .state-off) :is(.state-on, .state-off) {
+.wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.hero {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.icon {
+    flex: none;
+    border-radius: 14px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.tag {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.lede {
+    margin: 0;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.status p {
+    margin: 0;
+    font-weight: 500;
+}
+
+.dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--muted);
+}
+
+body.state-on .dot {
+    background: var(--ok);
+}
+
+body.state-off .dot {
+    background: var(--off);
+}
+
+/* Show only the status line that matches the current extension state. */
+body:not(.state-on):not(.state-off) :is(.state-on, .state-off) {
     display: none;
 }
 
@@ -40,6 +120,56 @@ body.state-off :is(.state-on, .state-unknown) {
     display: none;
 }
 
-button {
-    font-size: 1em;
+section h2 {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+}
+
+ol {
+    margin: 0 0 12px;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+li {
+    padding-left: 2px;
+}
+
+b {
+    font-weight: 600;
+}
+
+.use p {
+    margin: 0;
+}
+
+button.open-preferences {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    padding: 8px 12px;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+}
+
+button.open-preferences:active {
+    filter: brightness(0.92);
+}
+
+.privacy {
+    margin: 2px 0 0;
+    padding-top: 12px;
+    color: var(--muted);
+    font-size: 12px;
+    border-top: 1px solid var(--line);
 }

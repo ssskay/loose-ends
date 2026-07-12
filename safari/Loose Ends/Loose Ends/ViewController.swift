@@ -9,7 +9,7 @@ import Cocoa
 import SafariServices
 import WebKit
 
-let extensionBundleIdentifier = "me.sarakay.Loose-Ends.Extension"
+let extensionBundleIdentifier = "me.sarakay.LooseEnds.Extension"
 
 class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHandler {
 

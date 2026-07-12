@@ -10,10 +10,40 @@
     <script src="../Script.js" defer></script>
 </head>
 <body>
-    <img src="../Icon.png" width="128" height="128" alt="Loose Ends Icon">
-    <p class="state-unknown">You can turn on Loose Ends’s extension in Safari Extensions preferences.</p>
-    <p class="state-on">Loose Ends’s extension is currently on. You can turn it off in Safari Extensions preferences.</p>
-    <p class="state-off">Loose Ends’s extension is currently off. You can turn it on in Safari Extensions preferences.</p>
-    <button class="open-preferences">Quit and Open Safari Extensions Preferences…</button>
+    <main class="wrap">
+        <header class="hero">
+            <img class="icon" src="../Icon.png" width="64" height="64" alt="Loose Ends icon">
+            <div>
+                <h1>Loose Ends</h1>
+                <p class="tag">Intent-first tab triage for Safari</p>
+            </div>
+        </header>
+
+        <p class="lede">Loose Ends reads your open Safari tabs, clusters the related ones, and lets you give each a verdict — <b>read</b>, <b>do</b>, <b>done</b>, or <b>let&nbsp;go</b> — so you can close a crowded window without losing why the tabs were ever open.</p>
+
+        <div class="status" role="status">
+            <span class="dot" aria-hidden="true"></span>
+            <p class="state-unknown">You can turn on the Loose Ends extension in Safari Extensions settings.</p>
+            <p class="state-on">The extension is on. Click the Loose Ends button in Safari’s toolbar to start.</p>
+            <p class="state-off">The extension is currently off. Turn it on to start.</p>
+        </div>
+
+        <section class="steps">
+            <h2>Enable it in Safari</h2>
+            <ol>
+                <li>Open <b>Safari</b>.</li>
+                <li>Choose <b>Safari&nbsp;▸&nbsp;Settings…</b> (⌘,), then the <b>Extensions</b> tab.</li>
+                <li>Tick the checkbox next to <b>Loose Ends</b>.</li>
+            </ol>
+            <button class="open-preferences">Quit and Open Safari Extensions Settings…</button>
+        </section>
+
+        <section class="use">
+            <h2>Then use it</h2>
+            <p>Click the <b>Loose Ends</b> button in Safari’s toolbar to open your triage dashboard in a new tab.</p>
+        </section>
+
+        <p class="privacy">Everything stays on your Mac. Loose Ends never sends your tabs, titles, or URLs anywhere.</p>
+    </main>
 </body>
 </html>
