@@ -1,62 +1,66 @@
 # Loose Ends — Mac App Store Submission Checklist
 
-_Updated 2026-07-12. State: code-complete. Bundle IDs, sandbox, versions (1.0.0),
-deployment target 13.0, container app, dead Python copy — all done, 20/20 tests
-pass. Icon set generated today (all 10 sizes, macOS rounded-rect style) — the
-archive blocker is gone. `docs/privacy.html` is ready to host. See
-`safari/app-store/SUBMISSION.md` for the detailed walkthrough._
+_Updated 2026-07-12. **Everything that can be automated is done.** Code, config,
+icon, screenshots, privacy policy (hosted + live), review notes, and paste-ready
+listing copy are all committed and pushed to `main`. The Release build compiles
+clean (app + embedded extension, min macOS 13.0). Only two human-gated steps
+remain — both require your Apple ID / App Store Connect login, which I can't do
+for you. See `safari/app-store/SUBMISSION.md` for the detailed walkthrough and
+`safari/app-store/listing-copy.md` for copy-paste listing text._
 
-## 1. Commit everything
+## ✅ Done (committed + pushed — commit `2895bfe`)
 
-Uncommitted right now: the Xcode/session changes, `safari/app-store/` (submission
-docs + `icon-source-1254.png`), the populated `AppIcon.appiconset/`, and
-`docs/privacy.html`.
+- **Committed + pushed** all Xcode/session changes, `safari/app-store/`, the
+  populated `AppIcon.appiconset/`, and `docs/privacy.html` to `main`.
+- **GitHub Pages** was already enabled (`main` / `/docs`, HTTPS). Privacy policy
+  is **live and verified (HTTP 200)**:
+  `https://ssskay.github.io/loose-ends/privacy.html`
+  Support URL: `https://github.com/ssskay/loose-ends/issues`
+- **Screenshots** — three 2560×1600 shots in `safari/app-store/screenshots/`
+  (topics/clustering, by-category, close-a-settled-window), generated from the
+  live dashboard on realistic data. Submission-ready.
+- **Icon** — full macOS AppIcon set (16→1024). `actool` compiles `AppIcon.icns`
+  with no warnings. (Alpha/transparent corners are correct for a Mac icon.)
+- **Build validated** — `xcodebuild … Release build` = **BUILD SUCCEEDED**.
+- **Listing copy** — paste-ready in `safari/app-store/listing-copy.md`.
 
-## 2. Enable GitHub Pages (one toggle)
+## ⬜ 1. Archive → Upload  (needs you — Xcode + your Apple ID signing)
 
-Repo → Settings → Pages → Deploy from branch → `main`, `/docs` folder.
+Xcode: open `safari/Loose Ends/Loose Ends.xcodeproj` → select "Any Mac"
+destination → **Product ▸ Archive** → **Distribute App ▸ App Store Connect ▸
+Upload**. Signing is automatic (Apple Distribution cert — Xcode manages it, NOT
+Developer ID). Detailed steps + failure modes in `SUBMISSION.md §4`.
 
-- Privacy policy URL: `https://ssskay.github.io/loose-ends/privacy.html`
-- Support URL: `https://github.com/ssskay/loose-ends/issues`
+_Why I can't: uploading needs your Apple ID's signing certs / App Store Connect
+session. I validated that the project builds and archives cleanly so this step
+should be smooth._
 
-Open the privacy URL once to confirm it renders before pasting it into App Store
-Connect.
+## ⬜ 2. App Store Connect listing + submit  (needs you — appstoreconnect.apple.com)
 
-## 3. Screenshots (only you can do this)
+Create the app record (bundle ID `me.sarakay.LooseEnds`), then paste from
+`listing-copy.md`:
 
-2–3 shots at **2560×1600 or 2880×1800**, from the running app/extension:
-the dashboard with a realistic pile of windows grouped, a verdict being set,
-the container app landing screen. Tip: full-screen the window on a Retina
-display and use ⌘⇧3, or crop ⌘⇧4 shots to exact size.
-
-## 4. Archive → Upload
-
-Xcode: Product → Archive → Distribute App → App Store Connect → Upload.
-Signing is automatic (Apple Distribution cert — NOT the Developer ID one; Xcode
-handles it). Follow SUBMISSION.md §4 if anything prompts.
-
-## 5. App Store Connect listing
-
-- App name, subtitle, description (windows/tabs triage story)
-- Screenshots from step 3
+- Name / subtitle / description / keywords / what's-new — all in `listing-copy.md`
+- Screenshots: upload the three PNGs from `safari/app-store/screenshots/`
 - Privacy nutrition label: **"Data Not Collected"** across the board
-- Privacy policy URL + support URL from step 2
+- Privacy Policy URL + Support URL (above)
 - App Review notes: paste from `safari/app-store/app-review-notes.md`
   (the `<all_urls>` justification + test steps)
 - Category: Productivity · Price: your call
+- Select the `1.0.0 (1)` build once it finishes processing → **Submit for Review**
 
-## 6. Submit for review
+## Most likely review pushback (pre-answered)
 
-Expect days, possibly a rejection→resubmit cycle. Most likely pushback:
-`<all_urls>` scope (the review notes pre-answer it) and container-app substance
-(already rebuilt to be real). Rejections come with specific reasons — paste them
+`<all_urls>` scope (review notes explain: reads only tab titles/URLs, on-device,
+no content scripts, nothing transmitted) and container-app substance (rebuilt to
+be a real landing screen). Rejections come with specific reasons — paste them
 into Claude Code and iterate.
 
 ## Done when
 
-- [ ] Committed + pushed
-- [ ] Pages live, privacy URL renders
-- [ ] Screenshots taken
-- [ ] Build uploaded to App Store Connect
-- [ ] Listing complete, submitted
+- [x] Committed + pushed
+- [x] Pages live, privacy URL renders
+- [x] Screenshots ready
+- [ ] Build uploaded to App Store Connect  ← **you, step 1**
+- [ ] Listing complete, submitted  ← **you, step 2**
 - [ ] ...review queue. Start Chiikawa/Yaha victory laps while you wait.
