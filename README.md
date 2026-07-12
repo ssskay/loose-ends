@@ -144,7 +144,7 @@ AI/LLM anything · auto-close · background daemons · accounts/sync · notifica
 
 **Queued for v1:** *semantic clustering* — local, offline embeddings so "Lars Turns Pink" joins the Steven Universe cluster without sharing a word — and *clustering on page content*, not just titles. Both stay LLM-free at runtime. (The AI-brief export that was queued here has shipped — see *Export as AI brief* above.)
 
-**The v2 direction — a real browser extension.** No Python server, no Automation-permission dance, and (on Chrome) it can even replace your new-tab page. It reuses this UI and this window-blind clustering; only the Safari-via-AppleScript backend is swapped for the `browser.tabs` API. Chrome-first (no Apple account needed), with a Safari build once the Apple Developer license lands. The working scaffold lives in [`extension/`](extension/) — loadable unpacked today.
+**The v2 direction — a real browser extension.** No Python server, no Automation-permission dance, and (on Chrome) it can even replace your new-tab page. It reuses this UI and this window-blind clustering; only the Safari-via-AppleScript backend is swapped for the `browser.tabs` API. Chrome-first (no Apple account needed), and the Safari build runs locally today — the generated Xcode project is committed under [`safari/`](safari/). The working scaffold lives in [`extension/`](extension/) — loadable unpacked on Chrome, buildable for Safari (steps in [`extension/README.md`](extension/README.md#safari-macos--build-and-run-locally)).
 
 ---
 

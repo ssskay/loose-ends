@@ -1,0 +1,861 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		F0B38D893003F52500868AC3 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0B38D883003F52500868AC3 /* AppDelegate.swift */; };
+		F0B38D8D3003F52500868AC3 /* Main.html in Resources */ = {isa = PBXBuildFile; fileRef = F0B38D8B3003F52500868AC3 /* Main.html */; };
+		F0B38D8F3003F52500868AC3 /* Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = F0B38D8E3003F52500868AC3 /* Icon.png */; };
+		F0B38D913003F52500868AC3 /* Style.css in Resources */ = {isa = PBXBuildFile; fileRef = F0B38D903003F52500868AC3 /* Style.css */; };
+		F0B38D933003F52500868AC3 /* Script.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38D923003F52500868AC3 /* Script.js */; };
+		F0B38D953003F52500868AC3 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0B38D943003F52500868AC3 /* ViewController.swift */; };
+		F0B38D983003F52500868AC3 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = F0B38D963003F52500868AC3 /* Main.storyboard */; };
+		F0B38D9A3003F52600868AC3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F0B38D993003F52600868AC3 /* Assets.xcassets */; };
+		F0B38DA73003F52600868AC3 /* Loose_EndsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0B38DA63003F52600868AC3 /* Loose_EndsTests.swift */; };
+		F0B38DB13003F52600868AC3 /* Loose_EndsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0B38DB03003F52600868AC3 /* Loose_EndsUITests.swift */; };
+		F0B38DB33003F52600868AC3 /* Loose_EndsUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0B38DB23003F52600868AC3 /* Loose_EndsUITestsLaunchTests.swift */; };
+		F0B38DB93003F52600868AC3 /* Loose Ends Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F0B38DB83003F52600868AC3 /* Loose Ends Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F0B38DBE3003F52600868AC3 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0B38DBD3003F52600868AC3 /* SafariWebExtensionHandler.swift */; };
+		F0B38DDE3003F52600868AC3 /* boot.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD13003F52600868AC3 /* boot.js */; };
+		F0B38DDF3003F52600868AC3 /* keys.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD23003F52600868AC3 /* keys.js */; };
+		F0B38DE03003F52600868AC3 /* store.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD33003F52600868AC3 /* store.js */; };
+		F0B38DE13003F52600868AC3 /* tests in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD43003F52600868AC3 /* tests */; };
+		F0B38DE23003F52600868AC3 /* tabs.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD53003F52600868AC3 /* tabs.js */; };
+		F0B38DE33003F52600868AC3 /* dashboard.html in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD63003F52600868AC3 /* dashboard.html */; };
+		F0B38DE43003F52600868AC3 /* backend.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD73003F52600868AC3 /* backend.js */; };
+		F0B38DE53003F52600868AC3 /* clustering.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD83003F52600868AC3 /* clustering.js */; };
+		F0B38DE63003F52600868AC3 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD93003F52600868AC3 /* README.md */; };
+		F0B38DE73003F52600868AC3 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DDA3003F52600868AC3 /* manifest.json */; };
+		F0B38DE83003F52600868AC3 /* payload.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DDB3003F52600868AC3 /* payload.js */; };
+		F0B38DE93003F52600868AC3 /* app.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DDC3003F52600868AC3 /* app.js */; };
+		F0B38DEA3003F52600868AC3 /* sw.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DDD3003F52600868AC3 /* sw.js */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F0B38DA33003F52600868AC3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F0B38D7D3003F52500868AC3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F0B38D843003F52500868AC3;
+			remoteInfo = "Loose Ends";
+		};
+		F0B38DAD3003F52600868AC3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F0B38D7D3003F52500868AC3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F0B38D843003F52500868AC3;
+			remoteInfo = "Loose Ends";
+		};
+		F0B38DBA3003F52600868AC3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F0B38D7D3003F52500868AC3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F0B38DB73003F52600868AC3;
+			remoteInfo = "Loose Ends Extension";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F0B38DC63003F52600868AC3 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F0B38DB93003F52600868AC3 /* Loose Ends Extension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		F0B38D853003F52500868AC3 /* Loose Ends.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Loose Ends.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0B38D883003F52500868AC3 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		F0B38D8C3003F52500868AC3 /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = Base; path = Base.lproj/Main.html; sourceTree = "<group>"; };
+		F0B38D8E3003F52500868AC3 /* Icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Icon.png; sourceTree = "<group>"; };
+		F0B38D903003F52500868AC3 /* Style.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = Style.css; sourceTree = "<group>"; };
+		F0B38D923003F52500868AC3 /* Script.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Script.js; sourceTree = "<group>"; };
+		F0B38D943003F52500868AC3 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
+		F0B38D973003F52500868AC3 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
+		F0B38D993003F52600868AC3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F0B38D9B3003F52600868AC3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F0B38D9C3003F52600868AC3 /* Loose_Ends.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Loose_Ends.entitlements; sourceTree = "<group>"; };
+		F0B38D9D3003F52600868AC3 /* Loose Ends.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Loose Ends.entitlements"; sourceTree = "<group>"; };
+		F0B38DA23003F52600868AC3 /* Loose EndsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Loose EndsTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0B38DA63003F52600868AC3 /* Loose_EndsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Loose_EndsTests.swift; sourceTree = "<group>"; };
+		F0B38DAC3003F52600868AC3 /* Loose EndsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Loose EndsUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0B38DB03003F52600868AC3 /* Loose_EndsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Loose_EndsUITests.swift; sourceTree = "<group>"; };
+		F0B38DB23003F52600868AC3 /* Loose_EndsUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Loose_EndsUITestsLaunchTests.swift; sourceTree = "<group>"; };
+		F0B38DB83003F52600868AC3 /* Loose Ends Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Loose Ends Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0B38DBD3003F52600868AC3 /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
+		F0B38DBF3003F52600868AC3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F0B38DC03003F52600868AC3 /* Loose_Ends_Extension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Loose_Ends_Extension.entitlements; sourceTree = "<group>"; };
+		F0B38DD13003F52600868AC3 /* boot.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = boot.js; path = Resources/boot.js; sourceTree = "<group>"; };
+		F0B38DD23003F52600868AC3 /* keys.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = keys.js; path = Resources/keys.js; sourceTree = "<group>"; };
+		F0B38DD33003F52600868AC3 /* store.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = store.js; path = Resources/store.js; sourceTree = "<group>"; };
+		F0B38DD43003F52600868AC3 /* tests */ = {isa = PBXFileReference; lastKnownFileType = folder; name = tests; path = Resources/tests; sourceTree = "<group>"; };
+		F0B38DD53003F52600868AC3 /* tabs.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = tabs.js; path = Resources/tabs.js; sourceTree = "<group>"; };
+		F0B38DD63003F52600868AC3 /* dashboard.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = dashboard.html; path = Resources/dashboard.html; sourceTree = "<group>"; };
+		F0B38DD73003F52600868AC3 /* backend.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = backend.js; path = Resources/backend.js; sourceTree = "<group>"; };
+		F0B38DD83003F52600868AC3 /* clustering.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = clustering.js; path = Resources/clustering.js; sourceTree = "<group>"; };
+		F0B38DD93003F52600868AC3 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = README.md; path = Resources/README.md; sourceTree = "<group>"; };
+		F0B38DDA3003F52600868AC3 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manifest.json; path = Resources/manifest.json; sourceTree = "<group>"; };
+		F0B38DDB3003F52600868AC3 /* payload.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = payload.js; path = Resources/payload.js; sourceTree = "<group>"; };
+		F0B38DDC3003F52600868AC3 /* app.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = app.js; path = Resources/app.js; sourceTree = "<group>"; };
+		F0B38DDD3003F52600868AC3 /* sw.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = sw.js; path = Resources/sw.js; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F0B38D823003F52500868AC3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0B38D9F3003F52600868AC3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0B38DA93003F52600868AC3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0B38DB53003F52600868AC3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		F0B38D7C3003F52500868AC3 = {
+			isa = PBXGroup;
+			children = (
+				F0B38D873003F52500868AC3 /* Loose Ends */,
+				F0B38DA53003F52600868AC3 /* Loose EndsTests */,
+				F0B38DAF3003F52600868AC3 /* Loose EndsUITests */,
+				F0B38DBC3003F52600868AC3 /* Loose Ends Extension */,
+				F0B38D863003F52500868AC3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F0B38D863003F52500868AC3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F0B38D853003F52500868AC3 /* Loose Ends.app */,
+				F0B38DA23003F52600868AC3 /* Loose EndsTests.xctest */,
+				F0B38DAC3003F52600868AC3 /* Loose EndsUITests.xctest */,
+				F0B38DB83003F52600868AC3 /* Loose Ends Extension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F0B38D873003F52500868AC3 /* Loose Ends */ = {
+			isa = PBXGroup;
+			children = (
+				F0B38D883003F52500868AC3 /* AppDelegate.swift */,
+				F0B38D943003F52500868AC3 /* ViewController.swift */,
+				F0B38D963003F52500868AC3 /* Main.storyboard */,
+				F0B38D993003F52600868AC3 /* Assets.xcassets */,
+				F0B38D9B3003F52600868AC3 /* Info.plist */,
+				F0B38D9C3003F52600868AC3 /* Loose_Ends.entitlements */,
+				F0B38D9D3003F52600868AC3 /* Loose Ends.entitlements */,
+				F0B38D8A3003F52500868AC3 /* Resources */,
+			);
+			path = "Loose Ends";
+			sourceTree = "<group>";
+		};
+		F0B38D8A3003F52500868AC3 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F0B38D8B3003F52500868AC3 /* Main.html */,
+				F0B38D8E3003F52500868AC3 /* Icon.png */,
+				F0B38D903003F52500868AC3 /* Style.css */,
+				F0B38D923003F52500868AC3 /* Script.js */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		F0B38DA53003F52600868AC3 /* Loose EndsTests */ = {
+			isa = PBXGroup;
+			children = (
+				F0B38DA63003F52600868AC3 /* Loose_EndsTests.swift */,
+			);
+			path = "Loose EndsTests";
+			sourceTree = "<group>";
+		};
+		F0B38DAF3003F52600868AC3 /* Loose EndsUITests */ = {
+			isa = PBXGroup;
+			children = (
+				F0B38DB03003F52600868AC3 /* Loose_EndsUITests.swift */,
+				F0B38DB23003F52600868AC3 /* Loose_EndsUITestsLaunchTests.swift */,
+			);
+			path = "Loose EndsUITests";
+			sourceTree = "<group>";
+		};
+		F0B38DBC3003F52600868AC3 /* Loose Ends Extension */ = {
+			isa = PBXGroup;
+			children = (
+				F0B38DD03003F52600868AC3 /* Resources */,
+				F0B38DBD3003F52600868AC3 /* SafariWebExtensionHandler.swift */,
+				F0B38DBF3003F52600868AC3 /* Info.plist */,
+				F0B38DC03003F52600868AC3 /* Loose_Ends_Extension.entitlements */,
+			);
+			path = "Loose Ends Extension";
+			sourceTree = "<group>";
+		};
+		F0B38DD03003F52600868AC3 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F0B38DD13003F52600868AC3 /* boot.js */,
+				F0B38DD23003F52600868AC3 /* keys.js */,
+				F0B38DD33003F52600868AC3 /* store.js */,
+				F0B38DD43003F52600868AC3 /* tests */,
+				F0B38DD53003F52600868AC3 /* tabs.js */,
+				F0B38DD63003F52600868AC3 /* dashboard.html */,
+				F0B38DD73003F52600868AC3 /* backend.js */,
+				F0B38DD83003F52600868AC3 /* clustering.js */,
+				F0B38DD93003F52600868AC3 /* README.md */,
+				F0B38DDA3003F52600868AC3 /* manifest.json */,
+				F0B38DDB3003F52600868AC3 /* payload.js */,
+				F0B38DDC3003F52600868AC3 /* app.js */,
+				F0B38DDD3003F52600868AC3 /* sw.js */,
+			);
+			name = Resources;
+			path = "Loose Ends Extension";
+			sourceTree = SOURCE_ROOT;
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F0B38D843003F52500868AC3 /* Loose Ends */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F0B38DC73003F52600868AC3 /* Build configuration list for PBXNativeTarget "Loose Ends" */;
+			buildPhases = (
+				F0B38D813003F52500868AC3 /* Sources */,
+				F0B38D823003F52500868AC3 /* Frameworks */,
+				F0B38D833003F52500868AC3 /* Resources */,
+				F0B38DC63003F52600868AC3 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F0B38DBB3003F52600868AC3 /* PBXTargetDependency */,
+			);
+			name = "Loose Ends";
+			packageProductDependencies = (
+			);
+			productName = "Loose Ends";
+			productReference = F0B38D853003F52500868AC3 /* Loose Ends.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F0B38DA13003F52600868AC3 /* Loose EndsTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F0B38DCA3003F52600868AC3 /* Build configuration list for PBXNativeTarget "Loose EndsTests" */;
+			buildPhases = (
+				F0B38D9E3003F52600868AC3 /* Sources */,
+				F0B38D9F3003F52600868AC3 /* Frameworks */,
+				F0B38DA03003F52600868AC3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F0B38DA43003F52600868AC3 /* PBXTargetDependency */,
+			);
+			name = "Loose EndsTests";
+			packageProductDependencies = (
+			);
+			productName = "Loose EndsTests";
+			productReference = F0B38DA23003F52600868AC3 /* Loose EndsTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		F0B38DAB3003F52600868AC3 /* Loose EndsUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F0B38DCD3003F52600868AC3 /* Build configuration list for PBXNativeTarget "Loose EndsUITests" */;
+			buildPhases = (
+				F0B38DA83003F52600868AC3 /* Sources */,
+				F0B38DA93003F52600868AC3 /* Frameworks */,
+				F0B38DAA3003F52600868AC3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F0B38DAE3003F52600868AC3 /* PBXTargetDependency */,
+			);
+			name = "Loose EndsUITests";
+			packageProductDependencies = (
+			);
+			productName = "Loose EndsUITests";
+			productReference = F0B38DAC3003F52600868AC3 /* Loose EndsUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		F0B38DB73003F52600868AC3 /* Loose Ends Extension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F0B38DC33003F52600868AC3 /* Build configuration list for PBXNativeTarget "Loose Ends Extension" */;
+			buildPhases = (
+				F0B38DB43003F52600868AC3 /* Sources */,
+				F0B38DB53003F52600868AC3 /* Frameworks */,
+				F0B38DB63003F52600868AC3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Loose Ends Extension";
+			packageProductDependencies = (
+			);
+			productName = "Loose Ends Extension";
+			productReference = F0B38DB83003F52600868AC3 /* Loose Ends Extension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F0B38D7D3003F52500868AC3 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1620;
+				LastUpgradeCheck = 1620;
+				TargetAttributes = {
+					F0B38D843003F52500868AC3 = {
+						CreatedOnToolsVersion = 16.2;
+					};
+					F0B38DA13003F52600868AC3 = {
+						CreatedOnToolsVersion = 16.2;
+						TestTargetID = F0B38D843003F52500868AC3;
+					};
+					F0B38DAB3003F52600868AC3 = {
+						CreatedOnToolsVersion = 16.2;
+						TestTargetID = F0B38D843003F52500868AC3;
+					};
+					F0B38DB73003F52600868AC3 = {
+						CreatedOnToolsVersion = 16.2;
+					};
+				};
+			};
+			buildConfigurationList = F0B38D803003F52500868AC3 /* Build configuration list for PBXProject "Loose Ends" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = F0B38D7C3003F52500868AC3;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F0B38D863003F52500868AC3 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F0B38D843003F52500868AC3 /* Loose Ends */,
+				F0B38DA13003F52600868AC3 /* Loose EndsTests */,
+				F0B38DAB3003F52600868AC3 /* Loose EndsUITests */,
+				F0B38DB73003F52600868AC3 /* Loose Ends Extension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F0B38D833003F52500868AC3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0B38D8F3003F52500868AC3 /* Icon.png in Resources */,
+				F0B38D983003F52500868AC3 /* Main.storyboard in Resources */,
+				F0B38D933003F52500868AC3 /* Script.js in Resources */,
+				F0B38D8D3003F52500868AC3 /* Main.html in Resources */,
+				F0B38D9A3003F52600868AC3 /* Assets.xcassets in Resources */,
+				F0B38D913003F52500868AC3 /* Style.css in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0B38DA03003F52600868AC3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0B38DAA3003F52600868AC3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0B38DB63003F52600868AC3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0B38DE53003F52600868AC3 /* clustering.js in Resources */,
+				F0B38DE13003F52600868AC3 /* tests in Resources */,
+				F0B38DE73003F52600868AC3 /* manifest.json in Resources */,
+				F0B38DDF3003F52600868AC3 /* keys.js in Resources */,
+				F0B38DDE3003F52600868AC3 /* boot.js in Resources */,
+				F0B38DE23003F52600868AC3 /* tabs.js in Resources */,
+				F0B38DE93003F52600868AC3 /* app.js in Resources */,
+				F0B38DE03003F52600868AC3 /* store.js in Resources */,
+				F0B38DE63003F52600868AC3 /* README.md in Resources */,
+				F0B38DE83003F52600868AC3 /* payload.js in Resources */,
+				F0B38DEA3003F52600868AC3 /* sw.js in Resources */,
+				F0B38DE43003F52600868AC3 /* backend.js in Resources */,
+				F0B38DE33003F52600868AC3 /* dashboard.html in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F0B38D813003F52500868AC3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0B38D953003F52500868AC3 /* ViewController.swift in Sources */,
+				F0B38D893003F52500868AC3 /* AppDelegate.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0B38D9E3003F52600868AC3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0B38DA73003F52600868AC3 /* Loose_EndsTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0B38DA83003F52600868AC3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0B38DB13003F52600868AC3 /* Loose_EndsUITests.swift in Sources */,
+				F0B38DB33003F52600868AC3 /* Loose_EndsUITestsLaunchTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0B38DB43003F52600868AC3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0B38DBE3003F52600868AC3 /* SafariWebExtensionHandler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F0B38DA43003F52600868AC3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F0B38D843003F52500868AC3 /* Loose Ends */;
+			targetProxy = F0B38DA33003F52600868AC3 /* PBXContainerItemProxy */;
+		};
+		F0B38DAE3003F52600868AC3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F0B38D843003F52500868AC3 /* Loose Ends */;
+			targetProxy = F0B38DAD3003F52600868AC3 /* PBXContainerItemProxy */;
+		};
+		F0B38DBB3003F52600868AC3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F0B38DB73003F52600868AC3 /* Loose Ends Extension */;
+			targetProxy = F0B38DBA3003F52600868AC3 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		F0B38D8B3003F52500868AC3 /* Main.html */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F0B38D8C3003F52500868AC3 /* Base */,
+			);
+			name = Main.html;
+			sourceTree = "<group>";
+		};
+		F0B38D963003F52500868AC3 /* Main.storyboard */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F0B38D973003F52500868AC3 /* Base */,
+			);
+			name = Main.storyboard;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		F0B38DC13003F52600868AC3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		F0B38DC23003F52600868AC3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		F0B38DC43003F52600868AC3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "Loose Ends Extension/Loose_Ends_Extension.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Loose Ends Extension/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Loose Ends Extension";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 10.14;
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "me.sarakay.Loose-Ends.Extension";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F0B38DC53003F52600868AC3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "Loose Ends Extension/Loose_Ends_Extension.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Loose Ends Extension/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Loose Ends Extension";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 10.14;
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "me.sarakay.Loose-Ends.Extension";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F0B38DC83003F52600868AC3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Loose Ends/Loose Ends.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Loose Ends/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Loose Ends";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSMainStoryboardFile = Main;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 10.14;
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+					"-framework",
+					WebKit,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "me.sarakay.Loose-Ends";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F0B38DC93003F52600868AC3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Loose Ends/Loose Ends.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Loose Ends/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Loose Ends";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSMainStoryboardFile = Main;
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 10.14;
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+					"-framework",
+					WebKit,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "me.sarakay.Loose-Ends";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F0B38DCB3003F52600868AC3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 10.14;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.sarakay.Loose-EndsTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Loose Ends.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Loose Ends";
+			};
+			name = Debug;
+		};
+		F0B38DCC3003F52600868AC3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 10.14;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.sarakay.Loose-EndsTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Loose Ends.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Loose Ends";
+			};
+			name = Release;
+		};
+		F0B38DCE3003F52600868AC3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.sarakay.Loose-EndsUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = "Loose Ends";
+			};
+			name = Debug;
+		};
+		F0B38DCF3003F52600868AC3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.sarakay.Loose-EndsUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = "Loose Ends";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F0B38D803003F52500868AC3 /* Build configuration list for PBXProject "Loose Ends" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F0B38DC13003F52600868AC3 /* Debug */,
+				F0B38DC23003F52600868AC3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F0B38DC33003F52600868AC3 /* Build configuration list for PBXNativeTarget "Loose Ends Extension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F0B38DC43003F52600868AC3 /* Debug */,
+				F0B38DC53003F52600868AC3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F0B38DC73003F52600868AC3 /* Build configuration list for PBXNativeTarget "Loose Ends" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F0B38DC83003F52600868AC3 /* Debug */,
+				F0B38DC93003F52600868AC3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F0B38DCA3003F52600868AC3 /* Build configuration list for PBXNativeTarget "Loose EndsTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F0B38DCB3003F52600868AC3 /* Debug */,
+				F0B38DCC3003F52600868AC3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F0B38DCD3003F52600868AC3 /* Build configuration list for PBXNativeTarget "Loose EndsUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F0B38DCE3003F52600868AC3 /* Debug */,
+				F0B38DCF3003F52600868AC3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F0B38D7D3003F52500868AC3 /* Project object */;
+}

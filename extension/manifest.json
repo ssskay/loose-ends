@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "description": "Intent-first tab triage: note why each tab is open, give it a verdict, and close windows without losing the intent.",
   "permissions": ["tabs", "storage"],
+  "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "sw.js" },
   "action": { "default_title": "Open Loose Ends" }
 }
