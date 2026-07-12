@@ -23,12 +23,11 @@
 		F0B38DDE3003F52600868AC3 /* boot.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD13003F52600868AC3 /* boot.js */; };
 		F0B38DDF3003F52600868AC3 /* keys.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD23003F52600868AC3 /* keys.js */; };
 		F0B38DE03003F52600868AC3 /* store.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD33003F52600868AC3 /* store.js */; };
-		F0B38DE13003F52600868AC3 /* tests in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD43003F52600868AC3 /* tests */; };
+		F0B38DEB3003F52600868AC3 /* images in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DEC3003F52600868AC3 /* images */; };
 		F0B38DE23003F52600868AC3 /* tabs.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD53003F52600868AC3 /* tabs.js */; };
 		F0B38DE33003F52600868AC3 /* dashboard.html in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD63003F52600868AC3 /* dashboard.html */; };
 		F0B38DE43003F52600868AC3 /* backend.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD73003F52600868AC3 /* backend.js */; };
 		F0B38DE53003F52600868AC3 /* clustering.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD83003F52600868AC3 /* clustering.js */; };
-		F0B38DE63003F52600868AC3 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DD93003F52600868AC3 /* README.md */; };
 		F0B38DE73003F52600868AC3 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DDA3003F52600868AC3 /* manifest.json */; };
 		F0B38DE83003F52600868AC3 /* payload.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DDB3003F52600868AC3 /* payload.js */; };
 		F0B38DE93003F52600868AC3 /* app.js in Resources */ = {isa = PBXBuildFile; fileRef = F0B38DDC3003F52600868AC3 /* app.js */; };
@@ -99,6 +98,7 @@
 		F0B38DD23003F52600868AC3 /* keys.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = keys.js; path = Resources/keys.js; sourceTree = "<group>"; };
 		F0B38DD33003F52600868AC3 /* store.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = store.js; path = Resources/store.js; sourceTree = "<group>"; };
 		F0B38DD43003F52600868AC3 /* tests */ = {isa = PBXFileReference; lastKnownFileType = folder; name = tests; path = Resources/tests; sourceTree = "<group>"; };
+		F0B38DEC3003F52600868AC3 /* images */ = {isa = PBXFileReference; lastKnownFileType = folder; name = images; path = Resources/images; sourceTree = "<group>"; };
 		F0B38DD53003F52600868AC3 /* tabs.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = tabs.js; path = Resources/tabs.js; sourceTree = "<group>"; };
 		F0B38DD63003F52600868AC3 /* dashboard.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = dashboard.html; path = Resources/dashboard.html; sourceTree = "<group>"; };
 		F0B38DD73003F52600868AC3 /* backend.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = backend.js; path = Resources/backend.js; sourceTree = "<group>"; };
@@ -225,6 +225,7 @@
 				F0B38DD23003F52600868AC3 /* keys.js */,
 				F0B38DD33003F52600868AC3 /* store.js */,
 				F0B38DD43003F52600868AC3 /* tests */,
+				F0B38DEC3003F52600868AC3 /* images */,
 				F0B38DD53003F52600868AC3 /* tabs.js */,
 				F0B38DD63003F52600868AC3 /* dashboard.html */,
 				F0B38DD73003F52600868AC3 /* backend.js */,
@@ -403,14 +404,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				F0B38DE53003F52600868AC3 /* clustering.js in Resources */,
-				F0B38DE13003F52600868AC3 /* tests in Resources */,
+				F0B38DEB3003F52600868AC3 /* images in Resources */,
 				F0B38DE73003F52600868AC3 /* manifest.json in Resources */,
 				F0B38DDF3003F52600868AC3 /* keys.js in Resources */,
 				F0B38DDE3003F52600868AC3 /* boot.js in Resources */,
 				F0B38DE23003F52600868AC3 /* tabs.js in Resources */,
 				F0B38DE93003F52600868AC3 /* app.js in Resources */,
 				F0B38DE03003F52600868AC3 /* store.js in Resources */,
-				F0B38DE63003F52600868AC3 /* README.md in Resources */,
 				F0B38DE83003F52600868AC3 /* payload.js in Resources */,
 				F0B38DEA3003F52600868AC3 /* sw.js in Resources */,
 				F0B38DE43003F52600868AC3 /* backend.js in Resources */,

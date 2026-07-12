@@ -5,16 +5,19 @@ page. Character counts noted where they're tight.
 
 ---
 
-**App name** (≤30)
+**App name** (≤30 — this is 22)
 ```
-Loose Ends
+Loose Ends: Tab Triage
 ```
-_Backup if taken:_ `Loose Ends: Tab Triage` (22)
+_("Loose Ends" alone is taken in App Store Connect — this is the chosen variant.
+Bundle display name stays "Loose Ends"; only the store listing differs.)_
 
-**Subtitle** (≤30 — this is 23)
+**Subtitle** (≤30 — this is 26)
 ```
-Intent-first tab triage
+Close windows, keep intent
 ```
+_(Old subtitle "Intent-first tab triage" would repeat the name's "tab triage" —
+swapped to avoid burning the subtitle on words already in the name.)_
 
 **Promotional text** (≤170 — editable anytime without review)
 ```
