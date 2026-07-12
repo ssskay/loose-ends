@@ -11,8 +11,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import keys  # noqa: E402
-from extractor import parse_extract_output  # noqa: E402
+from app import keys  # noqa: E402
+from app.extractor import parse_extract_output  # noqa: E402
 
 
 class TestKeying(unittest.TestCase):

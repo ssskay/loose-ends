@@ -11,7 +11,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from serve import is_settled  # noqa: E402
+from app.server import is_settled  # noqa: E402
 
 
 def tab(verdict="", note="", verdict_date=""):

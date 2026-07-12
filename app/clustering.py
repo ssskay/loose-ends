@@ -20,7 +20,7 @@ That naturally stops "rhythm heaven" from being shadowed by bare "rhythm".
 
 import re
 
-from keys import registered_domain, search_query
+from .keys import registered_domain, search_query
 
 # English stopwords + web/browser junk that would otherwise seed noise clusters.
 STOPWORDS = {

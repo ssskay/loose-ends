@@ -11,7 +11,7 @@ don't have to escape titles or fight with quoting.
 
 import subprocess
 
-from applog import logger
+from .applog import logger
 
 _FS = "\x1f"  # field separator
 _RS = "\x1e"  # record separator

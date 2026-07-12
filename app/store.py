@@ -11,10 +11,13 @@ import os
 import sqlite3
 from datetime import datetime
 
-from applog import logger
-from keys import tab_key
+from . import REPO_ROOT
+from .applog import logger
+from .keys import tab_key
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "loose-ends.db")
+# Anchored to the repo root, not this module's package dir — every user's
+# loose-ends.db stays exactly where it has always lived, next to the code.
+DB_PATH = os.path.join(REPO_ROOT, "loose-ends.db")
 
 VALID_VERDICTS = {"", "do", "read", "dated", "done", "let go"}
 

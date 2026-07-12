@@ -1,6 +1,6 @@
 """Integration tests for build_payload() with a MOCKED extractor.
 
-Safari is never touched here — we monkeypatch serve.extract_tabs to feed a
+Safari is never touched here — we monkeypatch server.extract_tabs to feed a
 fixed set of tabs, then assert the assembled dashboard payload. This pins the
 inputs the UI relies on:
 
@@ -18,8 +18,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import serve  # noqa: E402
-import store  # noqa: E402
+from app import server  # noqa: E402
+from app import store  # noqa: E402
 
 
 def rawtab(widx, wid, tidx, title, url="", is_current=False):
@@ -34,15 +34,15 @@ class PayloadTest(unittest.TestCase):
         fd, self.db = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         self.conn = store.connect(self.db)
-        self._orig_extract = serve.extract_tabs
+        self._orig_extract = server.extract_tabs
 
     def tearDown(self):
-        serve.extract_tabs = self._orig_extract
+        server.extract_tabs = self._orig_extract
         self.conn.close()
         os.remove(self.db)
 
     def mock_extract(self, tabs):
-        serve.extract_tabs = lambda: tabs
+        server.extract_tabs = lambda: tabs
 
     def build(self):
         # build_payload opens its own connection via store.connect(); point it
@@ -52,7 +52,7 @@ class PayloadTest(unittest.TestCase):
         try:
             conn = store.connect()
             try:
-                return serve.build_payload(conn)
+                return server.build_payload(conn)
             finally:
                 conn.close()
         finally:

@@ -22,7 +22,7 @@ Two things this has to get right, both learned the hard way:
 
 import subprocess
 
-from applog import logger
+from .applog import logger
 
 
 def _run(script):

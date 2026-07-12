@@ -12,7 +12,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from clustering import cluster_tabs, tokenize  # noqa: E402
+from app.clustering import cluster_tabs, tokenize  # noqa: E402
 
 
 def make_tab(i, title, url="", window_index=1):

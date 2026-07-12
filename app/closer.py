@@ -14,7 +14,7 @@ Close targets:
 
 import subprocess
 
-from applog import logger
+from .applog import logger
 
 
 class CloseRefused(Exception):

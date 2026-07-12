@@ -8,7 +8,11 @@ faithful, append-only record of what happened and why.
 import logging
 import os
 
-_LOG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs")
+from . import REPO_ROOT
+
+# Anchored to the repo root, not this module's package dir — the log stays at
+# logs/loose-ends.log next to the code, wherever the package moves.
+_LOG_DIR = os.path.join(REPO_ROOT, "logs")
 os.makedirs(_LOG_DIR, exist_ok=True)
 LOG_PATH = os.path.join(_LOG_DIR, "loose-ends.log")
 

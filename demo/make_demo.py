@@ -5,7 +5,7 @@ The demo is the REAL dashboard — same index.html, byte for byte — with two
 injections:
 
   1. A canned payload, produced by running the actual pipeline
-     (serve.build_payload + clustering + keys) over a fixture of invented
+     (server.build_payload + clustering + keys) over a fixture of invented
      tabs. Nothing in the fixture is anyone's real browsing.
   2. A fetch shim that answers the /api/* calls from memory, so every
      interaction works — notes, verdicts, the green flip, closing a window
@@ -25,8 +25,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-import serve   # noqa: E402
-import store   # noqa: E402
+from app import server  # noqa: E402
+from app import store   # noqa: E402
 
 # ---------------------------------------------------------------- fixture --
 # Simulated tabs only. The one recurring character is the Ditto plush hunt,
@@ -148,7 +148,7 @@ def build_shim(payload, done_entries):
   const DEMO = %s;
   const DONE = %s;
 
-  function isSettled(t) {   // mirrors serve.py is_settled()
+  function isSettled(t) {   // mirrors app/server.py is_settled()
     const v = t.verdict;
     if (v === "done" || v === "let go" || v === "read") return true;
     if (v === "dated") return !!(t.verdict_date && t.verdict_date.trim());
@@ -292,13 +292,13 @@ def main():
         done_entries.append({"url": "", "title": title, "note": note,
                              "verdict": "done", "done_at": done_at})
 
-    orig_extract, orig_connect = serve.extract_tabs, store.connect
-    serve.extract_tabs = lambda: FIXTURE_TABS
+    orig_extract, orig_connect = server.extract_tabs, store.connect
+    server.extract_tabs = lambda: FIXTURE_TABS
     store.connect = lambda *_a, **_k: orig_connect(db)
     try:
-        payload = serve.build_payload(store.connect())
+        payload = server.build_payload(store.connect())
     finally:
-        serve.extract_tabs, store.connect = orig_extract, orig_connect
+        server.extract_tabs, store.connect = orig_extract, orig_connect
         conn.close()
         os.remove(db)
 

@@ -105,14 +105,16 @@ Safari ──AppleScript (read-only poll)──▶ Python stdlib server ──�
 
 | File | Role |
 |------|------|
-| `serve.py` | The whole server. Python 3 stdlib only (`http.server`, `sqlite3`, `subprocess`). |
+| `serve.py` | Thin entry point at the repo root — `python3 serve.py` just boots the server in `app/`. |
 | `index.html` | The whole UI. Vanilla JS + CSS, one file, no build step. |
-| `extractor.py` | Read-only Safari reader via `osascript`. Never touches Safari state. |
-| `closer.py` | The **only** module that closes anything — and only on a confirmed request. |
-| `clustering.py` | Window-blind topic clustering (repeated-phrase seeds → domain fallback → Unclustered). |
-| `keys.py` | URL/title hashing and classification. The napped-tab keying lives here. |
-| `store.py` | SQLite: notes, verdicts, done-log, remembered splits. |
-| `applog.py` | One logger → `logs/loose-ends.log`. |
+| `app/server.py` | The whole server. Python 3 stdlib only (`http.server`, `sqlite3`, `subprocess`). |
+| `app/extractor.py` | Read-only Safari reader via `osascript`. Never touches Safari state. |
+| `app/closer.py` | The **only** module that closes anything — and only on a confirmed request. |
+| `app/clustering.py` | Window-blind topic clustering (repeated-phrase seeds → domain fallback → Unclustered). |
+| `app/keys.py` | URL/title hashing and classification. The napped-tab keying lives here. |
+| `app/store.py` | SQLite: notes, verdicts, done-log, remembered splits. |
+| `app/applog.py` | One logger → `logs/loose-ends.log`. |
+| `app/__init__.py` | Package marker; `REPO_ROOT` so the DB, logs, and `index.html` still anchor to the repo root. |
 
 ### Safari quirks it's built around
 
