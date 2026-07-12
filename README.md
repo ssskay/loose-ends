@@ -48,7 +48,7 @@ A window is just where things happened to land. Tangents open in whatever window
 Zero dependencies. Zero `pip install`. Python 3 (ships with macOS) and Safari — that's it.
 
 ```sh
-git clone <your-clone-url> loose-ends
+git clone https://github.com/ssskay/loose-ends.git
 cd loose-ends
 python3 serve.py
 ```
