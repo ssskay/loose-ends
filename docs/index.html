@@ -1,0 +1,1665 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Loose Ends — live demo (simulated tabs)</title>
+<script>
+  // Apply the saved yarn-spool before first paint so the accent never flashes.
+  document.documentElement.dataset.spool = localStorage.getItem("le_spool") || "denim";
+</script>
+<style>
+  /* Neutral Apple base — one accent does all brand work (Part 2). The accent
+     lives in a per-spool block below; denim is the default and also the :root
+     fallback so the UI is themed even before the boot script runs. --accent-soft
+     derives from --accent so it never needs hand-tuning per spool.
+     GREEN (settled/safe) and AMBER (asleep/date urgency) are SEMANTIC — reserved,
+     never themed, identical across every spool. */
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f5f7; --card: #ffffff; --ink: #1d1d1f; --muted: #0000000d;
+    --muted-ink: #6e6e73; --line: #e4e4e7; --line-2: #d2d2d7;
+    --accent: #3B6FB5;   /* denim (light) — default, overridden by [data-spool] */
+    --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--card));
+    --green: #3f7a52; --green-soft: #e3f0e6;
+    --amber: #b07908; --shadow: 0 1px 2px #00000012;
+    --radius: 12px;
+    accent-color: var(--accent);   /* native controls (date input, checkboxes) */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1d1d1f; --card: #2a2a2d; --ink: #f5f5f7; --muted: #ffffff14;
+      --muted-ink: #98989d; --line: #38383a; --line-2: #48484a;
+      --accent: #6FA3E0;   /* denim (dark) */
+      --green: #7bbf8f; --green-soft: #253227;
+      --amber: #d9a441; --shadow: none;
+    }
+  }
+
+  /* Yarn-spool presets. Accent stays in the blue/teal/violet/rose family —
+     calm, non-status colors that never collide with green/amber semantics. */
+  :root[data-spool="denim"]      { --accent: #3B6FB5; }
+  :root[data-spool="thread"]     { --accent: #17836B; }
+  :root[data-spool="violet"]     { --accent: #7F77DD; }
+  :root[data-spool="rose"]       { --accent: #D4537E; }
+  :root[data-spool="terracotta"] { --accent: #c1543a; }
+  @media (prefers-color-scheme: dark) {
+    :root[data-spool="denim"]      { --accent: #6FA3E0; }
+    :root[data-spool="thread"]     { --accent: #5DCAA5; }
+    :root[data-spool="violet"]     { --accent: #AFA9EC; }
+    :root[data-spool="rose"]       { --accent: #ED93B1; }
+    :root[data-spool="terracotta"] { --accent: #e07a5f; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 13px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  code, .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+  button { font-family: inherit; }
+
+  /* Focus rings (Part 1.6) — theme-tinted, only for keyboard focus. */
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible,
+  .verdict:focus-visible, .side-item:focus-visible, .spool:focus-visible {
+    outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+
+  /* ---- macOS sidebar source list (Part 1.1) — supersedes the top tab bar ---- */
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 216px; z-index: 30;
+    background: var(--card); border-right: 1px solid var(--line);
+    padding: 14px 10px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto;
+  }
+  .side-brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600;
+    padding: 4px 10px 2px; letter-spacing: -0.01em; }
+  .side-brand .knot { color: var(--accent); }
+  .side-tagline { color: var(--muted-ink); font-size: 11px; padding: 0 10px 8px; line-height: 1.4; }
+  .side-sec-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--muted-ink); padding: 12px 10px 4px; font-weight: 600; }
+  .side-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    background: none; border: 0; border-radius: 7px; padding: 6px 10px; font-size: 13px;
+    color: var(--ink); cursor: pointer;
+  }
+  .side-item:hover { background: var(--muted); }
+  .side-item.on { background: var(--accent-soft); }
+  .side-item .si-count { margin-left: auto; font-size: 12px; color: var(--muted-ink);
+    font-variant-numeric: tabular-nums; }
+  .side-foot { margin-top: auto; padding: 12px 10px 2px; border-top: 1px solid var(--line); }
+  .side-foot .sf-label { font-size: 11px; color: var(--muted-ink); margin-bottom: 7px; }
+  .spool-row { display: flex; gap: 9px; align-items: center; }
+  .spool { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent;
+    cursor: pointer; padding: 0; box-shadow: inset 0 0 0 1px #0000001a; }
+  .spool.on { border-color: var(--ink); }
+
+  .content { margin-left: 216px; }
+
+  /* Translucent sticky toolbar (Part 1.2) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--line); padding: 10px 22px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .toolbar .tagline { color: var(--muted-ink); font-size: 12px; }
+  .toolbar .counts { color: var(--muted-ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .tb-actions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+
+  /* macOS segmented control (Part 1.4): inset track, raised card pill when on. */
+  .seg { display: inline-flex; background: var(--muted); border-radius: 8px; padding: 2px; gap: 2px; }
+  .seg button { background: transparent; border: 0; color: var(--muted-ink); font-size: 12.5px;
+    padding: 4px 12px; border-radius: 6px; cursor: pointer; }
+  .seg button:hover { color: var(--ink); }
+  .seg button.on { background: var(--card); color: var(--ink);
+    border: 0.5px solid var(--line-2); box-shadow: var(--shadow); }
+
+  button.btn {
+    background: var(--card); color: var(--ink); border: 1px solid var(--line-2);
+    border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+  }
+  button.btn:hover { border-color: var(--accent); }
+  button.btn:active { transform: scale(0.97); }
+  button.btn.danger:hover { border-color: var(--accent); color: var(--accent); }
+
+  main { padding: 20px 22px 90px; max-width: 1040px; margin: 0 auto; }
+
+  @media (max-width: 720px) {
+    .sidebar { position: static; width: auto; flex-direction: column; border-right: 0;
+      border-bottom: 1px solid var(--line); }
+    .content { margin-left: 0; }
+    .side-foot { margin-top: 12px; }
+  }
+
+  /* F15: right-aligned "Collapse all" text link above the list. */
+  .listtools { display: flex; justify-content: flex-end; min-height: 20px; margin: -6px 2px 10px; }
+  .linkbtn { background: none; border: 0; color: var(--muted-ink); font-size: 12.5px; cursor: pointer; padding: 4px 2px; }
+  .linkbtn:hover { color: var(--accent); }
+
+  /* Ambient-view header (Duplicates / Localhost / Homepages now render as views) */
+  .viewhead { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 14px; }
+  .viewhead h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .viewhead .sub { color: var(--muted-ink); font-size: 12.5px; }
+  .side-item .vbadge { margin-left: auto; }
+
+  .panels { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+  .panel {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .panel > summary {
+    list-style: none; cursor: pointer; padding: 12px 16px; font-size: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .panel > summary::-webkit-details-marker { display: none; }
+  .panel .tag { font-size: 12px; color: var(--muted-ink); }
+  .panel .body { padding: 4px 16px 14px; border-top: 1px solid var(--line); }
+  .chip-count {
+    background: var(--muted); color: var(--muted-ink); border-radius: 20px;
+    padding: 1px 9px; font-size: 12px; margin-left: auto;
+  }
+
+  .cluster { margin-bottom: 22px; }
+  .cluster-head {
+    display: flex; align-items: center; gap: 10px; margin: 0 2px 10px; cursor: pointer;
+    user-select: none; padding: 4px 2px; border-radius: 8px;
+  }
+  .cluster-head:hover { background: var(--muted); }
+  .cluster-head .chev {
+    color: var(--muted-ink); font-size: 12px; width: 14px; transition: transform .15s; flex: none;
+  }
+  .cluster.collapsed .cluster-head .chev { transform: rotate(-90deg); }
+  .cluster-head h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .cluster-head .kind {
+    font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase;
+    color: var(--muted-ink); border: 1px solid var(--line-2); border-radius: 5px; padding: 1px 6px;
+  }
+  .cluster-head .n { color: var(--muted-ink); font-size: 13px; margin-left: auto; }
+  .cluster.collapsed .cluster-body { display: none; }
+
+  .win-head {
+    display: flex; align-items: center; gap: 12px; margin: 0 2px 10px;
+    padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--card);
+  }
+  .win-head .chev { color: var(--muted-ink); font-size: 12px; width: 14px; cursor: pointer; transition: transform .15s; }
+  .cluster.collapsed .win-head .chev { transform: rotate(-90deg); }
+  .win-head.safe { background: var(--green-soft); border-color: var(--green); }
+  .win-head h2 { font-size: 15px; font-weight: 600; margin: 0; cursor: pointer; }
+  .win-head .state { font-size: 12.5px; color: var(--muted-ink); }
+  .win-head.safe .state { color: var(--green); font-weight: 500; }
+  .win-head .spacer { margin-left: auto; }
+
+  .meter { display: inline-flex; align-items: center; gap: 7px; flex: none; }
+  .meter-track { width: 64px; height: 5px; border-radius: 3px; background: var(--muted); overflow: hidden; }
+  .meter-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 3px; transition: width .18s; }
+  .meter-fill.full { background: var(--green); }
+  .meter-num { font-size: 12px; color: var(--muted-ink); font-variant-numeric: tabular-nums; }
+  .cluster-head .meter { margin-left: auto; }
+  .cluster-head .n { margin-left: 10px; }
+
+  /* Muted informational banner, shown only when NO window is ready yet. */
+  .ready-banner {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 14px;
+    border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--card);
+    font-size: 13.5px; box-shadow: var(--shadow);
+  }
+
+  /* Pinned green "Ready to close" shelf at the top of Windows view. Its header
+     row is the merged ready-banner; the settled window cards live inside it. */
+  .ready-shelf {
+    border: 1px solid var(--green); border-radius: var(--radius); background: var(--green-soft);
+    padding: 10px 12px 2px; margin-bottom: 22px;
+  }
+  .ready-shelf-head {
+    display: flex; align-items: baseline; gap: 7px; font-size: 13.5px;
+    color: var(--green); padding: 2px 4px 10px;
+  }
+  .ready-shelf-head .rs-n { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .ready-shelf .win-head { background: var(--card); }
+
+  /* F12: "pulled out of topics" footnote at the bottom of Topics view. */
+  .pulled-foot { margin-top: 34px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .pulled-link {
+    background: none; border: 0; color: var(--muted-ink); font-size: 12.5px; cursor: pointer;
+    padding: 4px 2px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pulled-link::before { content: "▸"; font-size: 10px; transition: transform .15s; }
+  .pulled-link.open::before { transform: rotate(90deg); }
+  .pulled-link:hover { color: var(--accent); }
+  .pulled-list { margin-top: 4px; }
+  .pulled-row {
+    display: flex; align-items: center; gap: 10px; padding: 8px 4px;
+    border-top: 1px solid var(--line); font-size: 13px;
+  }
+  .pulled-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .pulled-was { color: var(--muted-ink); font-size: 12px; flex: none; }
+
+  /* comfortable card */
+  .tab {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+    padding: 12px 14px; margin-bottom: 8px; box-shadow: var(--shadow);
+  }
+  .tab .line1 { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .wbadge {
+    font-family: "SF Mono", ui-monospace, monospace; font-size: 11px; color: var(--muted-ink);
+    background: var(--muted); border-radius: 5px; padding: 1px 6px; flex: none;
+  }
+  .curdot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
+  .curlabel { font-size: 10.5px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--green); flex: none; }
+  .title-btn {
+    font-weight: 500; background: none; border: 0; color: var(--ink); cursor: pointer;
+    padding: 0; text-align: left; font-size: 15px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; min-width: 0;
+  }
+  .title-btn:hover { color: var(--accent); text-decoration: underline; }
+  /* Faint ↗ after the title: a title-click jumps to Safari (surprising for
+     web-natives), so surface the affordance on hover. Kept as a sibling, not a
+     ::after, so the title's ellipsis can't clip it. */
+  .jump-arrow {
+    flex: none; color: var(--muted-ink); font-size: 12px; cursor: pointer;
+    opacity: 0; transition: opacity .12s; margin-left: -2px;
+  }
+  .line1:hover .jump-arrow, .tab.compact:hover .jump-arrow { opacity: 0.7; }
+  .jump-arrow:hover { color: var(--accent); opacity: 1; }
+  .cat {
+    font-size: 11px; color: var(--muted-ink); border: 1px solid var(--line-2);
+    border-radius: 5px; padding: 0 6px; flex: none;
+  }
+  .napped { color: var(--amber); font-size: 11px; flex: none; }
+  .tab .url { color: var(--muted-ink); font-size: 12px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; margin-bottom: 8px; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tab textarea {
+    width: 100%; resize: vertical; min-height: 34px; font: inherit; font-size: 13.5px;
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--bg);
+    color: var(--ink); margin-bottom: 8px;
+  }
+  .tab textarea:focus { outline: none; border-color: var(--accent); }
+  .tab textarea.noted { background: var(--card); border-color: var(--line-2); }
+
+  .verdicts { display: flex; gap: 5px; flex-wrap: wrap; }
+  .verdict {
+    font-size: 12.5px; border: 1px solid var(--line-2); background: var(--card);
+    color: var(--muted-ink); border-radius: 20px; padding: 3px 11px; cursor: pointer;
+    transition: background .1s, color .1s, border-color .1s;
+  }
+  .verdict:hover { border-color: var(--accent); color: var(--ink); }
+  .verdict:active { transform: scale(0.94); }
+  .verdict.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .verdict.on.letgo { background: var(--muted-ink); border-color: var(--muted-ink); }
+  .verdict.on.done { background: var(--green); border-color: var(--green); }
+  .datefield { font: inherit; font-size: 12.5px; border: 1px solid var(--accent);
+    border-radius: 8px; padding: 3px 7px; background: var(--card); color: var(--ink); }
+  .split { margin-left: auto; font-size: 12px; color: var(--muted-ink); background: none;
+    border: 1px solid transparent; border-radius: 8px; padding: 3px 8px; cursor: pointer; }
+  .split:hover { color: var(--accent); border-color: var(--line-2); }
+  .letgo-close {
+    margin-left: 6px; background: none; border: 1px solid var(--line-2); color: var(--muted-ink);
+    border-radius: 8px; padding: 2px 9px; font-size: 12px; cursor: pointer; flex: none;
+  }
+  .letgo-close:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* compact card */
+  .tab.compact { padding: 7px 10px; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .tab.compact .title-btn { flex: 1; font-size: 13.5px; }
+  .tab.compact .verdicts { flex: none; }
+  .tab.compact .verdict { padding: 2px 8px; font-size: 11.5px; }
+  .tab.compact .cat { display: none; }
+  .tab.compact .note-toggle {
+    background: none; border: 0; cursor: pointer; color: var(--muted-ink); font-size: 13px;
+    padding: 2px 5px; border-radius: 6px; flex: none;
+  }
+  .tab.compact .note-toggle:hover { color: var(--accent); }
+  .tab.compact .note-toggle.has { color: var(--accent); }
+  /* Opening a note in compact view must never cost the title. The note takes
+     over the verdict chips' space instead; the title stays put (truncated). */
+  .tab.compact .compact-note { flex: 1 1 auto; min-width: 0; }
+  .tab.compact .compact-note textarea { width: 100%; min-height: 30px; height: 32px; }
+  .tab.compact.noting .verdicts,
+  .tab.compact.noting .datefield,
+  .tab.compact.noting .letgo-close,
+  .tab.compact.noting .split { display: none; }
+  .tab.compact.noting .title-btn {
+    flex: 0 1 auto; max-width: 45%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .dup-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+  .dup-row:first-child { border-top: 0; }
+  .dup-row .u { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .dup-row .n { color: var(--muted-ink); font-size: 12.5px; flex: none; }
+
+  /* To dos view */
+  .vbadge {
+    display: none; margin-left: 6px; background: var(--accent); color: #fff;
+    border-radius: 20px; padding: 0 6px; font-size: 11px; font-weight: 600;
+    font-variant-numeric: tabular-nums; vertical-align: 1px;
+  }
+  .vbadge.show { display: inline-block; }
+  .todo-bucket { margin-bottom: 26px; }
+  .todo-bucket .cluster-head { cursor: default; align-items: baseline; }
+  .todo-bucket .cluster-head .bsub { color: var(--muted-ink); font-size: 12.5px; }
+  .todo-bucket.overdue .cluster-head h2 { color: var(--accent); }
+  .todo-group-label {
+    font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase;
+    color: var(--muted-ink); margin: 12px 2px 6px; font-weight: 600;
+  }
+  .todo-group-label:first-child { margin-top: 2px; }
+  .todo-row {
+    display: flex; align-items: flex-start; gap: 11px; padding: 10px 13px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+    margin-bottom: 6px; box-shadow: var(--shadow);
+  }
+  .todo-check {
+    flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-2);
+    background: none; color: transparent; cursor: pointer; font-size: 13px; line-height: 1;
+    margin-top: 1px; transition: background .12s, border-color .12s, color .12s;
+  }
+  .todo-check:hover { border-color: var(--green); color: var(--green); }
+  .todo-mid { flex: 1; min-width: 0; }
+  .todo-task { font-size: 14.5px; font-weight: 500; line-height: 1.4; }
+  .todo-task.untitled { font-weight: 400; color: var(--muted-ink); font-style: italic; }
+  .todo-ref {
+    display: block; background: none; border: 0; padding: 2px 0 0; margin: 0; cursor: pointer;
+    color: var(--muted-ink); font-size: 12px; text-align: left; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .todo-ref:hover { color: var(--accent); text-decoration: underline; }
+  .todo-date {
+    flex: none; font-size: 12px; color: var(--muted-ink); border: 1px solid var(--line-2);
+    border-radius: 20px; padding: 2px 9px; white-space: nowrap; margin-top: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+  .todo-date.overdue { color: var(--accent); border-color: var(--accent); }
+
+  .empty { color: var(--muted-ink); text-align: center; padding: 60px 20px; }
+  .perm { border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--card);
+    padding: 20px 22px; max-width: 640px; margin: 40px auto; box-shadow: var(--shadow); }
+  .perm h2 { margin-top: 0; font-size: 18px; }
+  .perm ol { padding-left: 20px; line-height: 1.9; }
+  .perm code { background: var(--muted); padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+  .log-entry { border-top: 1px solid var(--line); padding: 10px 2px; }
+  .log-entry:first-child { border-top: 0; }
+  .log-entry .lt { font-weight: 500; }
+  .log-entry .lm { color: var(--muted-ink); font-size: 12.5px; }
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 20px;
+    font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+  .toast.actionable { pointer-events: auto; }
+  .toast-action {
+    background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px;
+    font-weight: 600; cursor: pointer; padding: 0 2px; margin-left: 8px;
+  }
+  .toast-action:hover { text-decoration: underline; }
+
+  /* F13 first-win checklist card */
+  .firstwin {
+    margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--line-2);
+    border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow);
+    transition: box-shadow .3s, border-color .3s;
+  }
+  .firstwin.celebrate { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+  .fw-head { display: flex; align-items: baseline; gap: 6px; font-size: 14px; margin-bottom: 4px; }
+  .fw-head b { color: var(--ink); font-weight: 600; }
+  .fw-sub { color: var(--muted-ink); font-size: 12.5px; }
+  .fw-head .x {
+    margin-left: auto; background: none; border: 0; color: var(--muted-ink);
+    cursor: pointer; font-size: 16px; line-height: 1; padding: 0 4px; flex: none;
+  }
+  .fw-head .x:hover { color: var(--accent); }
+  .fw-quickwin {
+    font-size: 13px; color: var(--green); background: var(--green-soft);
+    border-radius: 8px; padding: 7px 11px; margin: 6px 0 10px;
+  }
+  .fw-steps { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .fw-step { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; color: var(--ink); }
+  .fw-check {
+    flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-2);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
+    color: var(--muted-ink); line-height: 1; transition: background .15s, border-color .15s, color .15s;
+  }
+  .fw-step.done .fw-check { background: var(--green); border-color: var(--green); color: #fff; }
+  .fw-step.done .fw-label { color: var(--muted-ink); text-decoration: line-through; text-decoration-color: var(--line-2); }
+
+  /* Part 1.7 — honor reduced motion. Gates the meter/chevron/card transitions;
+     the close sound is audio, not motion, and stays. */
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand"><span class="knot">&#10022;</span> Loose Ends</div>
+  <div class="side-tagline">why is it open, and how do I close it without losing the intent?</div>
+  <div class="side-sec-label">Views</div>
+  <nav id="side-views"></nav>
+  <div class="side-sec-label" id="side-ambient-label" style="display:none">Set aside</div>
+  <nav id="side-ambient"></nav>
+  <div class="side-foot">
+    <div class="sf-label">Yarn spool</div>
+    <div class="spool-row" id="spools"></div>
+  </div>
+</aside>
+
+<div class="content">
+  <header class="toolbar">
+    <span class="counts" id="counts"></span>
+    <span class="tb-actions">
+      <span class="seg" id="density">
+        <button data-density="comfortable" class="on">Comfortable</button>
+        <button data-density="compact">Compact</button>
+      </span>
+      <button class="btn" id="refresh">Refresh</button>
+    </span>
+  </header>
+  <main id="main"><div class="empty">Loading your open windows&hellip;</div></main>
+</div>
+<div class="toast" id="toast"></div>
+
+
+<script>
+// ---- Loose Ends demo shim -------------------------------------------------
+// The real app, fed from memory. All /api/* calls are answered here; there is
+// no server and no network. State lives (and dies) in this page.
+(function () {
+  const DEMO = {"counts": {"windows": 5, "tabs": 17}, "tabs": {"bd5ef54c0492f2003a00f204902aeb3d0aeeeb02e6bc64f50a4926536196e8b3": {"key": "bd5ef54c0492f2003a00f204902aeb3d0aeeeb02e6bc64f50a4926536196e8b3", "url": "https://www.ebay.com/itm/335772619", "title": "Ditto Plush Pokemon 8 inch Sekiguchi 2018 excellent condition | eBay", "url_missing": false, "window_index": 1, "window_id": 9001, "tab_index": 1, "is_current": false, "note": "", "verdict": "", "verdict_date": "", "category": "Shopping", "domain": "ebay.com", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}, "abf62b345afe2cae44f18eeab55f445ec67efdd2cb43ad8ad9117479d9b6afcb": {"key": "abf62b345afe2cae44f18eeab55f445ec67efdd2cb43ad8ad9117479d9b6afcb", "url": "https://www.seriouseats.com/how-to-revive-sourdough-starter", "title": "How to Revive a Neglected Sourdough Starter | Serious Eats", "url_missing": false, "window_index": 1, "window_id": 9001, "tab_index": 2, "is_current": false, "note": "", "verdict": "", "verdict_date": "", "category": "Uncategorized", "domain": "seriouseats.com", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}, "9de08dc624474c5eafcb66c553a575c19d42ed204612756bd5c8c3631879fb47": {"key": "9de08dc624474c5eafcb66c553a575c19d42ed204612756bd5c8c3631879fb47", "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout", "title": "CSS grid layout - CSS | MDN", "url_missing": false, "window_index": 1, "window_id": 9001, "tab_index": 3, "is_current": false, "note": "", "verdict": "", "verdict_date": "", "category": "Dev", "domain": "mozilla.org", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}, "e013d03ff3850274eef5e99edb97563c6b561a0efa3bbd096843d0ad9bf5a206": {"key": "e013d03ff3850274eef5e99edb97563c6b561a0efa3bbd096843d0ad9bf5a206", "url": "https://www.google.com/search?q=best+budget+standing+desk+2026", "title": "best budget standing desk 2026 - Google Search", "url_missing": false, "window_index": 1, "window_id": 9001, "tab_index": 4, "is_current": false, "note": "", "verdict": "", "verdict_date": "", "category": "Uncategorized", "domain": "google.com", "homepage_label": null, "localhost_port": null, "search_query": "best budget standing desk 2026", "media_label": null}, "59a6f3754317cf0abc010eb62dd41919ec62e884ec450940f0640d08cf25b7df": {"key": "59a6f3754317cf0abc010eb62dd41919ec62e884ec450940f0640d08cf25b7df", "url": "https://www.ikea.com/us/en/p/bekant-desk-sit-stand-white-s49022538/", "title": "BEKANT Desk sit/stand, white - IKEA", "url_missing": false, "window_index": 1, "window_id": 9001, "tab_index": 5, "is_current": false, "note": "", "verdict": "", "verdict_date": "", "category": "Uncategorized", "domain": "ikea.com", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}, "bd49afd81d5077d92ee0af2e5613d4ceb1880108df2220de09d0baccd5fb9d61": {"key": "bd49afd81d5077d92ee0af2e5613d4ceb1880108df2220de09d0baccd5fb9d61", "url": "https://www.pokemoncenter.com/product/701-06923/ditto-plush-8-in", "title": "Ditto Plush - 8 In | Pok\u00e9mon Center Official Site", "url_missing": false, "window_index": 2, "window_id": 9002, "tab_index": 1, "is_current": true, "note": "the legit one \u2014 $24.99, restocks Fridays", "verdict": "", "verdict_date": "", "category": "Uncategorized", "domain": "pokemoncenter.com", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}, "7532f084689e4852798617cdf4d1087505936d6e4256474ec1ec5313fa80f138": {"key": "7532f084689e4852798617cdf4d1087505936d6e4256474ec1ec5313fa80f138", "url": "https://www.kingarthurbaking.com/recipes/sourdough-starter-recipe", "title": "Sourdough Starter Recipe | King Arthur Baking", "url_missing": false, "window_index": 2, "window_id": 9002, "tab_index": 2, "is_current": false, "note": "", "verdict": "read", "verdict_date": "", "category": "Uncategorized", "domain": "kingarthurbaking.com", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}, "bc9cfbdedbfbfd09ca72a3726fb4f9b052a0f2395b2a6e3ab77d12b534274b94": {"key": "bc9cfbdedbfbfd09ca72a3726fb4f9b052a0f2395b2a6e3ab77d12b534274b94", "url": "https://www.claybarnstudio.com/classes/supply-list", "title": "Beginner Wheel Throwing \u2014 ceramics class supply list", "url_missing": false, "window_index": 2, "window_id": 9002, "tab_index": 3, "is_current": false, "note": "buy: sponge, rib, wire tool. Skip the $40 kit", "verdict": "do", "verdict_date": "", "category": "Uncategorized", "domain": "claybarnstudio.com", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}, "6d9fe88bcce105af7736c3828a69e76fa84dac644c2e36ae01041bf7a99138e9": {"key": "6d9fe88bcce105af7736c3828a69e76fa84dac644c2e36ae01041bf7a99138e9", "url": "https://css-tricks.com/snippets/css/complete-guide-grid/", "title": "A Complete Guide to CSS Grid | CSS-Tricks", "url_missing": false, "window_index": 3, "window_id": 9003, "tab_index": 1, "is_current": false, "note": "", "verdict": "read", "verdict_date": "", "category": "Uncategorized", "domain": "css-tricks.com", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}, "b1d4da626a6068f11b955b139128f34262f210494b11208224d134ad95d703b8": {"key": "b1d4da626a6068f11b955b139128f34262f210494b11208224d134ad95d703b8", "url": "https://www.claybarnstudio.com/gallery/glaze-combinations", "title": "Glaze combination gallery \u2014 Clay Barn Studio", "url_missing": false, "window_index": 3, "window_id": 9003, "tab_index": 2, "is_current": false, "note": "", "verdict": "", "verdict_date": "", "category": "Uncategorized", "domain": "claybarnstudio.com", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}, "8fd87d2cdc40f84414b3f17a7a56f338772810e257cb2cdca1f866881b35f7b6": {"key": "8fd87d2cdc40f84414b3f17a7a56f338772810e257cb2cdca1f866881b35f7b6", "url": "https://www.reddit.com/r/pokeplush/comments/1abc23/is_this_ditto_plush_legit/", "title": "Is this Ditto plush legit? bootleg comparison thread : r/pokeplush", "url_missing": false, "window_index": 4, "window_id": 9004, "tab_index": 1, "is_current": false, "note": "answer: seam on the face = fake", "verdict": "let go", "verdict_date": "", "category": "Social", "domain": "reddit.com", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}, "e32b855c687ab34ee9b3d5021b43bb63a312903844dc7859953474f56106d091": {"key": "e32b855c687ab34ee9b3d5021b43bb63a312903844dc7859953474f56106d091", "url": "https://library.citylib.example.org/account/loans", "title": "Your loans \u2014 City Library | renew books", "url_missing": false, "window_index": 4, "window_id": 9004, "tab_index": 2, "is_current": false, "note": "renew the two knitting books", "verdict": "dated", "verdict_date": "2026-07-10", "category": "Uncategorized", "domain": "example.org", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}, "e55e42200ccbd957a7d6700153efaa7443edfd5b9b8f27fc988526792e1d5a1f": {"key": "e55e42200ccbd957a7d6700153efaa7443edfd5b9b8f27fc988526792e1d5a1f", "url": "https://mail.google.com/mail/u/0/", "title": "Inbox (3) - Gmail", "url_missing": false, "window_index": 5, "window_id": 9005, "tab_index": 1, "is_current": false, "note": "", "verdict": "", "verdict_date": "", "category": "Uncategorized", "domain": "google.com", "homepage_label": "Gmail", "localhost_port": null, "search_query": null, "media_label": null}, "d9331ac12870f29d2a892ff50663fe3027d723e07b31c99a46ff1d4a42939080": {"key": "d9331ac12870f29d2a892ff50663fe3027d723e07b31c99a46ff1d4a42939080", "url": "https://www.youtube.com/", "title": "YouTube", "url_missing": false, "window_index": 5, "window_id": 9005, "tab_index": 2, "is_current": false, "note": "", "verdict": "", "verdict_date": "", "category": "Entertainment", "domain": "youtube.com", "homepage_label": "YouTube", "localhost_port": null, "search_query": null, "media_label": null}, "f1de9e489ba88cb15968b97f40f59e8ef0da5ca03ad1f37fc13a2aa45a2512a9": {"key": "f1de9e489ba88cb15968b97f40f59e8ef0da5ca03ad1f37fc13a2aa45a2512a9", "url": "http://localhost:3000/", "title": "Vite + React", "url_missing": false, "window_index": 5, "window_id": 9005, "tab_index": 3, "is_current": false, "note": "", "verdict": "", "verdict_date": "", "category": "Dev", "domain": "localhost", "homepage_label": null, "localhost_port": "3000", "search_query": null, "media_label": null}, "0424974c68530290458c8d58674e2637f65abc127057957d7b3acbd24c208f93": {"key": "0424974c68530290458c8d58674e2637f65abc127057957d7b3acbd24c208f93", "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "title": "How to center clay \u2014 beginner wheel throwing (10:03) - YouTube", "url_missing": false, "window_index": 5, "window_id": 9005, "tab_index": 4, "is_current": false, "note": "", "verdict": "", "verdict_date": "", "category": "Entertainment", "domain": "youtube.com", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": "YouTube"}, "9a25a9fccd3088351fa3d445de09c6caaca6ee98e001de90ace17f5c549b341b": {"key": "9a25a9fccd3088351fa3d445de09c6caaca6ee98e001de90ace17f5c549b341b", "url": "https://www.claybarnstudio.com/classes/wheel-throwing-signup", "title": "Wheel Throwing for Beginners \u2014 spring session signup", "url_missing": false, "window_index": 5, "window_id": 9005, "tab_index": 5, "is_current": false, "note": "session B \u2014 Tuesdays. Ask about the wheel fee", "verdict": "dated", "verdict_date": "2026-07-15", "category": "Uncategorized", "domain": "claybarnstudio.com", "homepage_label": null, "localhost_port": null, "search_query": null, "media_label": null}}, "tab_order": ["bd5ef54c0492f2003a00f204902aeb3d0aeeeb02e6bc64f50a4926536196e8b3", "abf62b345afe2cae44f18eeab55f445ec67efdd2cb43ad8ad9117479d9b6afcb", "9de08dc624474c5eafcb66c553a575c19d42ed204612756bd5c8c3631879fb47", "e013d03ff3850274eef5e99edb97563c6b561a0efa3bbd096843d0ad9bf5a206", "59a6f3754317cf0abc010eb62dd41919ec62e884ec450940f0640d08cf25b7df", "bd49afd81d5077d92ee0af2e5613d4ceb1880108df2220de09d0baccd5fb9d61", "7532f084689e4852798617cdf4d1087505936d6e4256474ec1ec5313fa80f138", "bc9cfbdedbfbfd09ca72a3726fb4f9b052a0f2395b2a6e3ab77d12b534274b94", "6d9fe88bcce105af7736c3828a69e76fa84dac644c2e36ae01041bf7a99138e9", "b1d4da626a6068f11b955b139128f34262f210494b11208224d134ad95d703b8", "8fd87d2cdc40f84414b3f17a7a56f338772810e257cb2cdca1f866881b35f7b6", "e32b855c687ab34ee9b3d5021b43bb63a312903844dc7859953474f56106d091", "e55e42200ccbd957a7d6700153efaa7443edfd5b9b8f27fc988526792e1d5a1f", "d9331ac12870f29d2a892ff50663fe3027d723e07b31c99a46ff1d4a42939080", "f1de9e489ba88cb15968b97f40f59e8ef0da5ca03ad1f37fc13a2aa45a2512a9", "0424974c68530290458c8d58674e2637f65abc127057957d7b3acbd24c208f93", "9a25a9fccd3088351fa3d445de09c6caaca6ee98e001de90ace17f5c549b341b"], "windows": [{"window_id": 9001, "window_index": 1, "tab_keys": ["bd5ef54c0492f2003a00f204902aeb3d0aeeeb02e6bc64f50a4926536196e8b3", "abf62b345afe2cae44f18eeab55f445ec67efdd2cb43ad8ad9117479d9b6afcb", "9de08dc624474c5eafcb66c553a575c19d42ed204612756bd5c8c3631879fb47", "e013d03ff3850274eef5e99edb97563c6b561a0efa3bbd096843d0ad9bf5a206", "59a6f3754317cf0abc010eb62dd41919ec62e884ec450940f0640d08cf25b7df"], "safe_to_close": false}, {"window_id": 9002, "window_index": 2, "tab_keys": ["bd49afd81d5077d92ee0af2e5613d4ceb1880108df2220de09d0baccd5fb9d61", "7532f084689e4852798617cdf4d1087505936d6e4256474ec1ec5313fa80f138", "bc9cfbdedbfbfd09ca72a3726fb4f9b052a0f2395b2a6e3ab77d12b534274b94"], "safe_to_close": false}, {"window_id": 9003, "window_index": 3, "tab_keys": ["6d9fe88bcce105af7736c3828a69e76fa84dac644c2e36ae01041bf7a99138e9", "b1d4da626a6068f11b955b139128f34262f210494b11208224d134ad95d703b8"], "safe_to_close": false}, {"window_id": 9004, "window_index": 4, "tab_keys": ["8fd87d2cdc40f84414b3f17a7a56f338772810e257cb2cdca1f866881b35f7b6", "e32b855c687ab34ee9b3d5021b43bb63a312903844dc7859953474f56106d091"], "safe_to_close": true}, {"window_id": 9005, "window_index": 5, "tab_keys": ["e55e42200ccbd957a7d6700153efaa7443edfd5b9b8f27fc988526792e1d5a1f", "d9331ac12870f29d2a892ff50663fe3027d723e07b31c99a46ff1d4a42939080", "f1de9e489ba88cb15968b97f40f59e8ef0da5ca03ad1f37fc13a2aa45a2512a9", "0424974c68530290458c8d58674e2637f65abc127057957d7b3acbd24c208f93", "9a25a9fccd3088351fa3d445de09c6caaca6ee98e001de90ace17f5c549b341b"], "safe_to_close": false}], "clusters": [{"id": "seed:ditto plush", "label": "Ditto Plush", "kind": "seed", "tab_keys": ["bd5ef54c0492f2003a00f204902aeb3d0aeeeb02e6bc64f50a4926536196e8b3", "bd49afd81d5077d92ee0af2e5613d4ceb1880108df2220de09d0baccd5fb9d61", "8fd87d2cdc40f84414b3f17a7a56f338772810e257cb2cdca1f866881b35f7b6"]}, {"id": "seed:css grid", "label": "Css Grid", "kind": "seed", "tab_keys": ["9de08dc624474c5eafcb66c553a575c19d42ed204612756bd5c8c3631879fb47", "6d9fe88bcce105af7736c3828a69e76fa84dac644c2e36ae01041bf7a99138e9"]}, {"id": "seed:sourdough starter", "label": "Sourdough Starter", "kind": "seed", "tab_keys": ["abf62b345afe2cae44f18eeab55f445ec67efdd2cb43ad8ad9117479d9b6afcb", "7532f084689e4852798617cdf4d1087505936d6e4256474ec1ec5313fa80f138"]}, {"id": "seed:wheel throwing", "label": "Wheel Throwing", "kind": "seed", "tab_keys": ["bc9cfbdedbfbfd09ca72a3726fb4f9b052a0f2395b2a6e3ab77d12b534274b94", "9a25a9fccd3088351fa3d445de09c6caaca6ee98e001de90ace17f5c549b341b"]}], "unclustered": ["59a6f3754317cf0abc010eb62dd41919ec62e884ec450940f0640d08cf25b7df", "b1d4da626a6068f11b955b139128f34262f210494b11208224d134ad95d703b8", "e32b855c687ab34ee9b3d5021b43bb63a312903844dc7859953474f56106d091"], "splits": [], "groups": {"homepages": ["e55e42200ccbd957a7d6700153efaa7443edfd5b9b8f27fc988526792e1d5a1f", "d9331ac12870f29d2a892ff50663fe3027d723e07b31c99a46ff1d4a42939080"], "localhost": [{"key": "f1de9e489ba88cb15968b97f40f59e8ef0da5ca03ad1f37fc13a2aa45a2512a9", "port": "3000"}], "duplicates": [{"url": "https://www.ikea.com/us/en/p/bekant-desk-sit-stand-white-s49022538/", "title": "BEKANT Desk sit/stand, white - IKEA", "keys": ["59a6f3754317cf0abc010eb62dd41919ec62e884ec450940f0640d08cf25b7df", "59a6f3754317cf0abc010eb62dd41919ec62e884ec450940f0640d08cf25b7df"], "count": 2}], "searches": ["e013d03ff3850274eef5e99edb97563c6b561a0efa3bbd096843d0ad9bf5a206"], "media": ["0424974c68530290458c8d58674e2637f65abc127057957d7b3acbd24c208f93"]}};
+  const DONE = [{"url": "", "title": "Compare flight prices for the October trip", "note": "booked the Tuesday 9am \u2014 $214", "verdict": "done", "done_at": "2026-07-11T00:18:54"}, {"url": "", "title": "Dana's housewarming evite", "note": "RSVP'd yes +1, bringing the lemon bars", "verdict": "done", "done_at": "2026-07-10T00:18:54"}, {"url": "", "title": "Return the jeans", "note": "label printed, box by the door", "verdict": "done", "done_at": "2026-07-09T00:18:54"}, {"url": "", "title": "Email the plumber the leak photos", "note": "sent \u2014 he's coming Thursday", "verdict": "done", "done_at": "2026-07-08T00:18:54"}];
+
+  function isSettled(t) {   // mirrors serve.py is_settled()
+    const v = t.verdict;
+    if (v === "done" || v === "let go" || v === "read") return true;
+    if (v === "dated") return !!(t.verdict_date && t.verdict_date.trim());
+    if (v === "do") return !!(t.note && t.note.trim());
+    return false;
+  }
+
+  function findTab(url, title) {
+    const tabs = Object.values(DEMO.tabs);
+    return tabs.find(t => (url && t.url === url) || (!t.url && title && t.title === title))
+        || tabs.find(t => title && t.title === title);
+  }
+
+  function removeKeys(keys) {
+    const gone = new Set(keys);
+    for (const k of gone) delete DEMO.tabs[k];
+    DEMO.tab_order = DEMO.tab_order.filter(k => !gone.has(k));
+    DEMO.windows = DEMO.windows
+      .map(w => ({ ...w, tab_keys: w.tab_keys.filter(k => !gone.has(k)) }))
+      .filter(w => w.tab_keys.length);
+    DEMO.clusters = DEMO.clusters
+      .map(c => ({ ...c, tab_keys: c.tab_keys.filter(k => !gone.has(k)) }))
+      .filter(c => c.tab_keys.length);
+    DEMO.unclustered = DEMO.unclustered.filter(k => !gone.has(k));
+    const g = DEMO.groups;
+    g.homepages = g.homepages.filter(k => !gone.has(k));
+    g.searches = (g.searches || []).filter(k => !gone.has(k));
+    g.media = (g.media || []).filter(k => !gone.has(k));
+    g.localhost = g.localhost.filter(x => !gone.has(x.key));
+    g.duplicates = g.duplicates
+      .map(d => ({ ...d, keys: d.keys.filter(k => !gone.has(k)), count: d.keys.filter(k => !gone.has(k)).length }))
+      .filter(d => d.count >= 2);
+  }
+
+  function snapshot() {
+    DEMO.windows.forEach(w => {
+      w.safe_to_close = w.tab_keys.length > 0 && w.tab_keys.every(k => isSettled(DEMO.tabs[k]));
+    });
+    DEMO.counts = { windows: DEMO.windows.length, tabs: DEMO.tab_order.length };
+    return JSON.parse(JSON.stringify(DEMO));
+  }
+
+  function handle(path, body) {
+    if (path === "/api/tabs") return snapshot();
+    if (path === "/api/done-log") return { entries: DONE.slice() };
+    if (path === "/api/note") {
+      const t = findTab(body.url, body.title);
+      if (t) t.note = body.note || "";
+      return { ok: true, key: t ? t.key : null };
+    }
+    if (path === "/api/verdict") {
+      const t = findTab(body.url, body.title);
+      if (t) {
+        t.verdict = body.verdict || "";
+        t.verdict_date = body.verdict === "dated" ? (body.date || "") : "";
+        if (body.verdict === "done")
+          DONE.unshift({ url: t.url, title: t.title, note: t.note || "", verdict: "done",
+                         done_at: new Date().toISOString().slice(0, 19) });
+      }
+      return { ok: true, key: t ? t.key : null };
+    }
+    if (path === "/api/split") {
+      const c = DEMO.clusters.find(c => c.id === "seed:" + body.seed);
+      if (c) {
+        c.tab_keys = c.tab_keys.filter(k => k !== body.key);
+        if (!c.tab_keys.length) DEMO.clusters = DEMO.clusters.filter(x => x !== c);
+        if (!DEMO.unclustered.includes(body.key)) DEMO.unclustered.push(body.key);
+        DEMO.splits.push({ seed_label: body.seed, seed_titleized: body.seed, tab_key: body.key,
+                           title: (DEMO.tabs[body.key] || {}).title || body.key, present: true });
+      }
+      return { ok: true };
+    }
+    if (path === "/api/unsplit") {
+      DEMO.splits = DEMO.splits.filter(s => !(s.seed_label === body.seed && s.tab_key === body.key));
+      let c = DEMO.clusters.find(c => c.id === "seed:" + body.seed);
+      if (!c) {
+        c = { id: "seed:" + body.seed, label: body.seed, kind: "seed", tab_keys: [] };
+        DEMO.clusters.push(c);
+      }
+      if (!c.tab_keys.includes(body.key)) c.tab_keys.push(body.key);
+      DEMO.unclustered = DEMO.unclustered.filter(k => k !== body.key);
+      return { ok: true };
+    }
+    if (path === "/api/focus") return { ok: true, result: { focused: true } };
+    if (path === "/api/close") {
+      if (body.confirm !== true) return { error: "confirm_required" };
+      if (body.type === "window") {
+        const w = DEMO.windows.find(w => w.window_id === body.window_id);
+        if (w) removeKeys(w.tab_keys.slice());
+        return { ok: true, result: { closed: true } };
+      }
+      if (body.type === "dupes") {
+        // Duplicate tabs share ONE key (same url+title hash), so the "extras"
+        // exist only as a count — closing them just dissolves the group. The
+        // kept tab stays exactly where it is.
+        const d = DEMO.groups.duplicates.find(d => d.url === body.url);
+        if (!d) return { ok: true, result: { count: 0 } };
+        const extras = d.count - 1;
+        DEMO.groups.duplicates = DEMO.groups.duplicates.filter(x => x !== d);
+        return { ok: true, result: { count: extras } };
+      }
+      if (body.type === "tab") {
+        const t = findTab(body.url, "");
+        if (t) removeKeys([t.key]);
+        return { ok: true, result: { closed: true } };
+      }
+    }
+    return { error: "not_found" };
+  }
+
+  const realFetch = window.fetch.bind(window);
+  window.fetch = function (input, opt) {
+    const url = typeof input === "string" ? input : input.url;
+    if (!url.startsWith("/api/")) return realFetch(input, opt);
+    let body = {};
+    try { body = opt && opt.body ? JSON.parse(opt.body) : {}; } catch (e) {}
+    const res = handle(url.split("?")[0], body);
+    return Promise.resolve(new Response(JSON.stringify(res), {
+      status: 200, headers: { "Content-Type": "application/json" },
+    }));
+  };
+})();
+</script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+let STATE = null;
+let VIEW = "topics";
+let DENSITY = localStorage.getItem("le_density") || "comfortable";
+let COLLAPSED = new Set(JSON.parse(localStorage.getItem("le_collapsed") || "[]"));
+
+const VERDICTS = [
+  ["do", "Do", "Do it — an action to take"],
+  ["read", "Read", "Read it later"],
+  ["dated", "Date", "Schedule it for a date — pick when"],
+  ["done", "Done", "Done — archive it to your done log"],
+  ["let go", "Let go", "Let it go — fine to close, no note needed"],
+];
+
+function saveCollapsed() { localStorage.setItem("le_collapsed", JSON.stringify([...COLLAPSED])); }
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg;
+  t.classList.remove("actionable"); t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+// A toast that stays a beat longer and offers one click-through action (Undo,
+// jump-to-view, etc.). The action fires once, then the toast dismisses.
+function toastAction(msg, actionLabel, fn, ms = 5000) {
+  const t = $("#toast");
+  t.textContent = "";
+  t.append(document.createTextNode(msg));
+  const b = el("button", "toast-action", actionLabel);
+  b.onclick = () => { clearTimeout(t._h); t.classList.remove("show", "actionable"); fn(); };
+  t.append(b);
+  t.classList.add("show", "actionable");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show", "actionable"), ms);
+}
+
+async function api(path, body) {
+  const opt = body ? { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) } : {};
+  const r = await fetch(path, opt);
+  return r.json();
+}
+
+// MIRRORS serve.py is_settled() — the two MUST stay in lockstep. If you change
+// the per-verdict rule here, change it there (search "MIRRORED in index.html").
+//   done / let go : settled on the verdict alone (no note needed)
+//   read          : settled on the verdict alone — a read-later needs no essay
+//   dated         : settled once a date is set — the date IS the note
+//   do            : still needs a note — an action without a what is a trap
+//   (no verdict)  : never settled
+function isSettled(t) {
+  const v = t.verdict;
+  if (v === "done" || v === "let go" || v === "read") return true;
+  if (v === "dated") return !!(t.verdict_date && t.verdict_date.trim());
+  if (v === "do") return !!(t.note && t.note.trim());
+  return false;
+}
+
+// Shared copy so the banner, the window state line, and the meter tooltip can't
+// drift from the rule above.
+const SETTLE_TIP = "settled = read / dated / done / let-go on their own; a “do” also needs a note";
+const WIN_SAFE = "safe to close — every tab is settled";
+const WIN_UNSAFE = "not yet — settle every tab first";
+
+// How close a section (window or topic) is to being fully handled.
+function prog(tabKeys) {
+  const total = tabKeys.length;
+  const settled = tabKeys.reduce((n, k) => n + (isSettled(tabByKey(k)) ? 1 : 0), 0);
+  return { settled, total, remaining: total - settled, ratio: total ? settled / total : 0,
+           ready: total > 0 && settled === total };
+}
+
+function makeMeter(tabKeys) {
+  const p = prog(tabKeys);
+  const m = el("span", "meter");
+  m.title = `${p.settled} of ${p.total} tabs settled — ${SETTLE_TIP}`;
+  const track = el("span", "meter-track");
+  const fill = el("span", "meter-fill" + (p.ready ? " full" : ""));
+  fill.style.width = Math.round(p.ratio * 100) + "%";
+  track.append(fill);
+  m.append(track);
+  m.append(el("span", "meter-num", `${p.settled}/${p.total}`));
+  return m;
+}
+
+function repaintMeter(headEl, tabKeys) {
+  if (!headEl) return;
+  const m = headEl.querySelector(".meter"); if (!m) return;
+  const p = prog(tabKeys);
+  m.title = `${p.settled} of ${p.total} tabs settled — ${SETTLE_TIP}`;
+  const fill = m.querySelector(".meter-fill");
+  fill.style.width = Math.round(p.ratio * 100) + "%";
+  fill.classList.toggle("full", p.ready);
+  m.querySelector(".meter-num").textContent = `${p.settled}/${p.total}`;
+}
+
+function playCloseSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(523, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(784, ctx.currentTime + 0.09);
+    g.gain.setValueAtTime(0.14, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.22);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.24);
+  } catch (e) {}
+}
+
+async function load() {
+  $("#main").innerHTML = '<div class="empty">Reading Safari&hellip;</div>';
+  let data;
+  try { data = await api("/api/tabs"); }
+  catch (e) { $("#main").innerHTML = '<div class="empty">Could not reach the server.</div>'; return; }
+  if (data.error === "safari_unavailable") { renderPermission(data.detail); return; }
+  STATE = data;
+  $("#counts").textContent = `${data.counts.tabs} tabs · ${data.counts.windows} windows`;
+  render();
+}
+
+function renderPermission(detail) {
+  STATE = null; $("#counts").textContent = "";
+  const m = $("#main"); m.innerHTML = "";
+  const box = el("div", "perm");
+  box.append(el("h2", null, "Let Loose Ends read your Safari windows"));
+  const p = el("p"); p.style.color = "var(--muted-ink)";
+  p.textContent = "This is macOS asking permission the first time — not a bug. Loose Ends only reads your tabs (and only closes a window when you click close). Grant it once:";
+  box.append(p);
+  const ol = el("ol");
+  ["Open System Settings → Privacy & Security → Automation.",
+   "Find Terminal (or whichever app is running python3).",
+   "Turn on the switch for Safari underneath it.",
+   "Come back and hit Refresh."].forEach(s => ol.append(el("li", null, s)));
+  box.append(ol);
+  const path = el("p"); path.innerHTML = 'Full path: <code>System Settings → Privacy &amp; Security → Automation → Terminal → Safari</code>';
+  box.append(path);
+  if (detail) { const d = el("p"); d.style.color = "var(--muted-ink)"; d.style.fontSize = "12.5px"; d.textContent = "macOS said: " + detail; box.append(d); }
+  const btn = el("button", "btn", "Refresh"); btn.onclick = load; box.append(btn);
+  m.append(box);
+}
+
+function render() {
+  renderSidebar();
+  if (!STATE) return;
+  const sy = window.scrollY;
+  const main = $("#main"); main.innerHTML = "";
+  maybeFirstWin(main);
+  if (VIEW === "done") { renderDone(main); return; }
+  if (VIEW === "todos") { renderTodos(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "duplicates") { renderDuplicates(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "localhost") { renderLocalhost(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "homepages") { renderHomepages(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "searches") { renderSearches(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "media") { renderMedia(main); window.scrollTo(0, sy); return; }
+  main.append(makeCollapseLink());     // F15: a text link above the list, not header chrome
+  if (VIEW === "topics") renderTopics(main);
+  else if (VIEW === "category") renderByCategory(main);
+  else renderWindows(main);
+  syncCollapseAllLabel();
+  window.scrollTo(0, sy);
+}
+
+// Switch the active source (view or ambient group) from the sidebar.
+function setView(v) { VIEW = v; render(); }
+
+function tabByKey(k) { return STATE.tabs[k]; }
+
+// ---- macOS sidebar source list (supersedes the old top tab bar + top panels).
+const VIEW_ITEMS = [["topics","Topics"], ["category","By category"], ["todos","To dos"], ["windows","Windows"], ["done","Done"]];
+const AMBIENT_ITEMS = [["duplicates","Duplicates"], ["localhost","Localhost"], ["homepages","Homepages"], ["searches","Searches"], ["media","Media"]];
+
+function ambientCount(id) {
+  if (!STATE) return 0;
+  const g = STATE.groups;
+  if (id === "duplicates") return g.duplicates.length;
+  if (id === "localhost") return g.localhost.length;
+  if (id === "homepages") return g.homepages.length;
+  if (id === "searches") return (g.searches || []).length;
+  if (id === "media") return (g.media || []).length;
+  return 0;
+}
+
+function renderSidebar() {
+  const views = $("#side-views"); if (!views) return;
+  views.innerHTML = "";
+  VIEW_ITEMS.forEach(([id, label]) => {
+    const b = el("button", "side-item" + (VIEW === id ? " on" : "")); b.dataset.view = id;
+    b.append(el("span", "si-label", label));
+    if (id === "todos") { const badge = el("span", "vbadge"); badge.id = "todo-badge"; b.append(badge); }
+    b.onclick = () => setView(id);
+    views.append(b);
+  });
+  const amb = $("#side-ambient"); amb.innerHTML = "";
+  let any = false;
+  AMBIENT_ITEMS.forEach(([id, label]) => {
+    const n = ambientCount(id); if (!n) return;
+    any = true;
+    const b = el("button", "side-item" + (VIEW === id ? " on" : "")); b.dataset.view = id;
+    b.append(el("span", "si-label", label));
+    b.append(el("span", "si-count", String(n)));
+    b.onclick = () => setView(id);
+    amb.append(b);
+  });
+  const al = $("#side-ambient-label"); if (al) al.style.display = any ? "" : "none";
+  renderSpools();
+  updateTodoBadge();   // fill the badge we just (re)created
+}
+
+// ---- Yarn-spool picker. Accent cascades through --accent, so switching a spool
+// needs no re-render — just flip the attribute + persist. Green/amber untouched.
+const SPOOLS = [
+  ["denim", "Denim", "#3B6FB5"],
+  ["thread", "Thread teal", "#17836B"],
+  ["violet", "Violet", "#7F77DD"],
+  ["rose", "Rose", "#D4537E"],
+  ["terracotta", "Terracotta", "#c1543a"],
+];
+function currentSpool() { return document.documentElement.dataset.spool || "denim"; }
+function renderSpools() {
+  const row = $("#spools"); if (!row) return;
+  row.innerHTML = "";
+  const cur = currentSpool();
+  SPOOLS.forEach(([id, name, color]) => {
+    const dot = el("button", "spool" + (id === cur ? " on" : ""));
+    dot.style.background = color; dot.title = name;
+    dot.onclick = () => setSpool(id);
+    row.append(dot);
+  });
+}
+function setSpool(id) {
+  document.documentElement.dataset.spool = id;
+  localStorage.setItem("le_spool", id);
+  renderSpools();
+}
+
+// ---- Ambient views: Duplicates / Localhost / Homepages (were top panels).
+function ambientHeader(title, sub) {
+  const head = el("div", "viewhead");
+  head.append(el("h2", null, title));
+  head.append(el("span", "sub", sub));
+  return head;
+}
+
+function renderDuplicates(main) {
+  const dups = STATE.groups.duplicates;
+  main.append(ambientHeader("Duplicates", "same URL open more than once — closing keeps the first one"));
+  if (!dups.length) { main.append(el("div", "empty", "No duplicate tabs.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  dups.forEach(d => {
+    const row = el("div", "dup-row");
+    row.append(el("span", "u", d.title || d.url));
+    row.append(el("span", "n", `×${d.count}`));
+    const btn = el("button", "btn danger", `Close ${d.count - 1} extra${d.count - 1 > 1 ? "s" : ""}`);
+    btn.onclick = () => closeDupes(d);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function renderLocalhost(main) {
+  const list = STATE.groups.localhost;
+  main.append(ambientHeader("Localhost", "your dev servers"));
+  if (!list.length) { main.append(el("div", "empty", "No localhost tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(lt => {
+    const t = tabByKey(lt.key); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n mono", `:${lt.port}`));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function renderHomepages(main) {
+  const list = STATE.groups.homepages;
+  main.append(ambientHeader("Homepages", "always open anyway"));
+  if (!list.length) { main.append(el("div", "empty", "No homepage tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n", t.homepage_label));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function renderSearches(main) {
+  const list = STATE.groups.searches || [];
+  main.append(ambientHeader("Searches", "the query you typed is the intent — no note needed"));
+  if (!list.length) { main.append(el("div", "empty", "No search tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n", "“" + (t.search_query || "?") + "”"));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function renderMedia(main) {
+  const list = STATE.groups.media || [];
+  main.append(ambientHeader("Media", "videos and watch pages, set aside from topics"));
+  if (!list.length) { main.append(el("div", "empty", "No media tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n", t.media_label));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+// "By category" — a second lens on the same triageable tabs (everything that
+// isn't set aside), grouped under the honest category each tab already carries
+// instead of by topic cluster. Reuses the collapsible section + tab card.
+const CATEGORY_ORDER = ["Dev", "Shopping", "Entertainment", "Reading",
+                        "Events", "Job Stuff", "Social", "Uncategorized"];
+function renderByCategory(main) {
+  const keys = [];
+  STATE.clusters.forEach(c => keys.push(...c.tab_keys));
+  keys.push(...STATE.unclustered);
+  const byCat = new Map();
+  keys.forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const cat = t.category || "Uncategorized";
+    if (!byCat.has(cat)) byCat.set(cat, []);
+    byCat.get(cat).push(t);
+  });
+  if (!byCat.size) { main.append(el("div", "empty", "No tabs to group.")); return; }
+  const cats = [...byCat.keys()].sort((a, b) => {
+    const ia = CATEGORY_ORDER.indexOf(a), ib = CATEGORY_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  cats.forEach(cat => {
+    const tabs = byCat.get(cat);
+    const id = "cat:" + cat;
+    const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
+    const head = el("div", "cluster-head");
+    head.append(el("span", "chev", "▾"));
+    head.append(el("h2", null, cat));
+    head.append(el("span", "kind", "category"));
+    head.append(makeMeter(tabs.map(t => t.key)));
+    head.append(el("span", "n", `${tabs.length} tab${tabs.length !== 1 ? "s" : ""}`));
+    head.onclick = () => toggleSection(id, box);
+    box.append(head);
+    const body = el("div", "cluster-body");
+    tabs.forEach(t => body.append(tabCard(t, {})));
+    box.append(body); main.append(box);
+  });
+}
+
+// F13 — guided first win. The note -> verdict -> green-window -> close loop is
+// only learnable by osmosis otherwise, so a stranger gets a live 3-step
+// checklist that checks itself off as they do the REAL thing (not a tour). It
+// leads with a zero-risk quick win when one exists (duplicates / an empty
+// window), self-dismisses forever once all three are done, and is dismissible
+// anytime. Remembered per browser via localStorage.
+const FIRSTWIN_STEPS = [
+  ["note",   "Write a why-note on any tab"],
+  ["verdict","Pick what it is: Do, Read, Date, Done, or Let go"],
+  ["green",  "When every tab in a window is settled it turns green — close it and nothing is lost"],
+];
+
+function firstWinDone() { return !!localStorage.getItem("le_firstwin_done"); }
+function dismissFirstWin() {
+  localStorage.setItem("le_firstwin_done", "1");
+  const c = $("#firstwin"); if (c) c.remove();
+}
+
+// Live step state, read straight from STATE so it reflects real actions.
+function firstWinState() {
+  const tabs = STATE ? Object.values(STATE.tabs) : [];
+  return {
+    note:    tabs.some(t => t.note && t.note.trim()),
+    verdict: tabs.some(t => t.verdict),
+    green:   (STATE && STATE.windows || []).some(w => prog(w.tab_keys).ready),
+  };
+}
+
+// The zero-risk opener: prefer duplicates (closing extras keeps the first), then
+// a genuinely empty window (a lone blank/new tab). null when there's no freebie.
+function firstWinQuickWin() {
+  if (!STATE) return null;
+  const extras = (STATE.groups.duplicates || []).reduce((n, d) => n + (d.count - 1), 0);
+  if (extras > 0)
+    return `Start easy: you have ${extras} duplicate tab${extras !== 1 ? "s" : ""} — closing extras keeps one and risks nothing.`;
+  const empty = (STATE.windows || []).filter(w => {
+    return w.tab_keys.every(k => {
+      const t = tabByKey(k); if (!t) return false;
+      const title = (t.title || "").trim().toLowerCase();
+      return !t.url && (title === "" || title === "(untitled)" || title === "new tab" || title === "start page" || title === "favorites");
+    });
+  }).length;
+  if (empty > 0)
+    return `Start easy: you have ${empty} empty window${empty !== 1 ? "s" : ""} — closing ${empty !== 1 ? "them" : "it"} risks nothing.`;
+  return null;
+}
+
+function maybeFirstWin(main) {
+  if (firstWinDone()) return;
+  const st = firstWinState();
+  const box = el("div", "firstwin"); box.id = "firstwin";
+
+  const head = el("div", "fw-head");
+  head.append(el("b", null, "First win"));
+  head.append(el("span", "fw-sub", "— three steps, then this disappears."));
+  const x = el("button", "x", "×"); x.title = "Dismiss"; x.onclick = dismissFirstWin;
+  head.append(x);
+  box.append(head);
+
+  const qw = firstWinQuickWin();
+  if (qw) box.append(el("div", "fw-quickwin", qw));
+
+  const ol = el("div", "fw-steps");
+  FIRSTWIN_STEPS.forEach(([id, label]) => {
+    const step = el("div", "fw-step" + (st[id] ? " done" : "")); step.dataset.step = id;
+    step.append(el("span", "fw-check", st[id] ? "✓" : "○"));
+    step.append(el("span", "fw-label", label));
+    ol.append(step);
+  });
+  box.append(ol);
+  main.append(box);
+}
+
+// Surgically re-check the card between full renders (note save, verdict flip),
+// and fire the one-time celebration + permanent dismiss when all three land.
+function refreshFirstWin() {
+  if (firstWinDone()) return;
+  const card = $("#firstwin"); if (!card) return;
+  const st = firstWinState();
+  let allDone = true;
+  FIRSTWIN_STEPS.forEach(([id]) => {
+    if (!st[id]) allDone = false;
+    const step = card.querySelector(`.fw-step[data-step="${id}"]`); if (!step) return;
+    step.classList.toggle("done", st[id]);
+    step.querySelector(".fw-check").textContent = st[id] ? "✓" : "○";
+  });
+  if (allDone) celebrateFirstWin(card);
+}
+
+function celebrateFirstWin(card) {
+  card.classList.add("celebrate");
+  const sub = card.querySelector(".fw-sub");
+  if (sub) sub.textContent = "— you've got the loop. 🎉";
+  setTimeout(dismissFirstWin, 2400);
+}
+
+// F12: remembered splits are demoted from a top panel to a quiet one-line link
+// at the BOTTOM of Topics view. The toast Undo covers the misclick moment; this
+// is only for the rare "where did that tab go?" archaeology. The word "split"
+// stays a code term — the UI says "pulled out of topics".
+function makePulledOutFootnote() {
+  const wrap = el("div", "pulled-foot");
+  const n = STATE.splits.length;
+  const link = el("button", "pulled-link", `${n} tab${n !== 1 ? "s" : ""} pulled out of topics — review`);
+  const list = el("div", "pulled-list"); list.style.display = "none";
+  link.onclick = () => {
+    const open = list.style.display !== "none";
+    list.style.display = open ? "none" : "block";
+    link.classList.toggle("open", !open);
+  };
+  STATE.splits.forEach(s => {
+    const row = el("div", "pulled-row");
+    row.append(el("span", "pulled-title", s.title));
+    row.append(el("span", "pulled-was", "was in " + s.seed_titleized));
+    const btn = el("button", "btn", "Put back"); btn.style.marginLeft = "auto";
+    btn.title = "Put this tab back in “" + s.seed_titleized + "”";
+    btn.onclick = async () => {
+      await api("/api/unsplit", { seed: s.seed_label, key: s.tab_key });
+      toast("Back in the topic"); load();
+    };
+    row.append(btn);
+    list.append(row);
+  });
+  wrap.append(link); wrap.append(list);
+  return wrap;
+}
+
+function sectionCollapsed(id) { return COLLAPSED.has(id); }
+function toggleSection(id, box) {
+  if (COLLAPSED.has(id)) COLLAPSED.delete(id); else COLLAPSED.add(id);
+  box.classList.toggle("collapsed", COLLAPSED.has(id));
+  saveCollapsed(); syncCollapseAllLabel();
+}
+
+function renderTopics(main) {
+  // Order is always biggest-cluster-first (fixed server-side) — no sort mode.
+  STATE.clusters.forEach(c => {
+    const box = el("div", "cluster"); if (sectionCollapsed(c.id)) box.classList.add("collapsed");
+    const head = el("div", "cluster-head"); head.dataset.cluster = c.id;
+    head.append(el("span", "chev", "▾"));
+    head.append(el("h2", null, c.label));
+    head.append(el("span", "kind", c.kind === "seed" ? "topic" : "domain"));
+    head.append(makeMeter(c.tab_keys));
+    head.append(el("span", "n", `${c.tab_keys.length} tabs`));
+    head.onclick = () => toggleSection(c.id, box);
+    box.append(head);
+    const body = el("div", "cluster-body");
+    c.tab_keys.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, { seed: c })); });
+    box.append(body); main.append(box);
+  });
+  if (STATE.unclustered.length) {
+    const id = "unclustered";
+    const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
+    const head = el("div", "cluster-head");
+    head.append(el("span", "chev", "▾"));
+    head.append(el("h2", null, "Everything else"));
+    head.append(el("span", "n", `${STATE.unclustered.length} tabs — no shared topic yet`));
+    head.onclick = () => toggleSection(id, box);
+    box.append(head);
+    const body = el("div", "cluster-body");
+    STATE.unclustered.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, {})); });
+    box.append(body); main.append(box);
+  }
+  if (!STATE.clusters.length && !STATE.unclustered.length)
+    main.append(el("div", "empty", "No open tabs to triage. You're all tied off."));
+  if (STATE.splits && STATE.splits.length) main.append(makePulledOutFootnote());
+}
+
+// Windows always stay in Safari order. The only movement is the pinned green
+// "Ready to close" shelf at the very top: any fully-settled window floats up
+// into it automatically (no sort mode, no choice). Everything else stays put.
+function renderWindows(main) {
+  const windows = STATE.windows;   // already Safari order, server-side
+  if (!windows.length) { main.append(el("div", "empty", "No open windows.")); return; }
+
+  const ready = windows.filter(w => prog(w.tab_keys).ready);
+  const rest  = windows.filter(w => !prog(w.tab_keys).ready);
+
+  if (ready.length) {
+    const shelf = el("div", "ready-shelf");
+    const head = el("div", "ready-shelf-head");
+    head.append(el("span", "rs-n", String(ready.length)));
+    head.append(el("span", null,
+      `of ${windows.length} window${windows.length !== 1 ? "s" : ""} ready to close — every tab settled.`));
+    shelf.append(head);
+    ready.forEach(w => shelf.append(windowCard(w)));
+    main.append(shelf);
+  } else {
+    const b = el("div", "ready-banner");
+    b.append(el("span", null,
+      "No windows fully settled yet. Settle every tab in a window to make it closeable — the bars show how close each one is."));
+    main.append(b);
+  }
+
+  rest.forEach(w => main.append(windowCard(w)));
+}
+
+function windowCard(w) {
+  const id = "win:" + w.window_id;
+  const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
+  const settledNow = prog(w.tab_keys).ready;
+  const head = el("div", "win-head" + (settledNow ? " safe" : "")); head.dataset.winid = w.window_id;
+  const chev = el("span", "chev", "▾"); chev.onclick = () => toggleSection(id, box); head.append(chev);
+  const h2 = el("h2", null, `Window ${w.window_index ?? "?"}`); h2.onclick = () => toggleSection(id, box); head.append(h2);
+  head.append(el("span", "state", settledNow ? WIN_SAFE : WIN_UNSAFE));
+  head.append(el("span", "spacer"));
+  head.append(makeMeter(w.tab_keys));
+  const btn = el("button", "btn danger", "Close window…"); btn.onclick = () => closeWindow(w); head.append(btn);
+  box.append(head);
+  const body = el("div", "cluster-body");
+  w.tab_keys.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, { window: true })); });
+  box.append(body);
+  return box;
+}
+
+function paintVerdicts(card, t) {
+  card.querySelectorAll(".verdict").forEach(b => {
+    const v = b.dataset.verdict;
+    b.classList.toggle("on", t.verdict === v);
+  });
+  // date field lives right after the verdicts row
+  let holder = card.querySelector(".datewrap");
+  if (t.verdict === "dated") {
+    if (!holder) {
+      holder = el("span", "datewrap");
+      const d = el("input", "datefield"); d.type = "date"; d.value = t.verdict_date || "";
+      d.onchange = () => setVerdict(t, "dated", d.value);
+      holder.append(d);
+      card.querySelector(".verdicts").after(holder);
+      d.focus();
+    }
+  } else if (holder) holder.remove();
+
+  // "Let go" earns a kill switch: a ✕ to close the real tab now. Only when we
+  // have a URL to match on (a napped tab can't be closed by itself). Managed
+  // here so it appears/disappears the instant the verdict flips.
+  let x = card.querySelector(".letgo-close");
+  if (t.verdict === "let go" && t.url) {
+    if (!x) (card.querySelector(".controls") || card).append(mkLetGoClose(t));
+  } else if (x) x.remove();
+}
+
+function mkLetGoClose(t) {
+  const x = el("button", "letgo-close", "✕ close now");
+  x.title = "You let this go — close the real Safari tab";
+  x.onclick = () => confirmCloseTab(t);
+  return x;
+}
+
+async function confirmCloseTab(t) {
+  if (!t.url) { toast("Can't close an asleep tab by itself — close its window instead"); return; }
+  if (!confirm(`Close this tab now?\n\n${t.title || t.url}\n\nThis closes the real Safari tab. Your notes and done log stay.`)) return;
+  const res = await api("/api/close", { type: "tab", url: t.url, confirm: true });
+  if (res.ok) { playCloseSound(); toast("Tab closed"); load(); }
+  else toast(res.detail || res.error || "Close failed");
+}
+
+function tabCard(t, ctx) {
+  const compact = DENSITY === "compact";
+  const card = el("div", "tab" + (compact ? " compact" : "")); card.dataset.key = t.key;
+
+  const badge = el("span", "wbadge", "W" + (t.window_index ?? "?"));
+  const titleBtn = el("button", "title-btn", t.title || "(untitled)");
+  titleBtn.title = t.url ? "Jump to this tab in Safari\n" + t.url : "Jump to this tab in Safari";
+  titleBtn.onclick = () => focusTab(t);
+
+  const verdicts = el("div", "verdicts");
+  VERDICTS.forEach(([val, label, tip]) => {
+    const on = t.verdict === val;
+    const b = el("button", "verdict" + (on ? " on" : "") + (val === "let go" ? " letgo" : "") + (val === "done" ? " done" : ""), label);
+    b.dataset.verdict = val; b.title = tip;
+    b.onclick = () => setVerdict(t, on ? "" : val);
+    verdicts.append(b);
+  });
+
+  if (compact) {
+    card.append(badge);
+    if (t.is_current) card.append(mkCurDot());
+    card.append(titleBtn);
+    card.append(mkJumpArrow(t));
+    if (t.url_missing) card.append(mkAsleep());
+    card.append(verdicts);
+    const noteToggle = el("button", "note-toggle" + (t.note && t.note.trim() ? " has" : ""), "✎");
+    noteToggle.title = "Add a why-note";
+    noteToggle.onclick = () => {
+      let cn = card.querySelector(".compact-note");
+      if (cn) {
+        const ta = cn.querySelector("textarea");
+        if (ta && ta._flushNote) ta._flushNote();   // don't drop the last keystrokes
+        cn.remove(); card.classList.remove("noting"); return;
+      }
+      // Note replaces the verdict chips (see .noting CSS); title stays visible.
+      card.classList.add("noting");
+      cn = el("div", "compact-note"); cn.append(makeNoteArea(t, noteToggle));
+      card.insertBefore(cn, noteToggle); cn.querySelector("textarea").focus();
+    };
+    card.append(noteToggle);
+    if (ctx.seed && ctx.seed.kind === "seed") card.append(mkSplit(ctx, t));
+    paintVerdicts(card, t);   // renders the date field / let-go ✕ for this state
+    return card;
+  }
+
+  const l1 = el("div", "line1");
+  l1.append(badge);
+  if (t.is_current) { l1.append(mkCurDot()); l1.append(el("span", "curlabel", "current")); }
+  l1.append(titleBtn);
+  l1.append(mkJumpArrow(t));
+  if (t.url_missing) l1.append(mkAsleep());
+  l1.append(el("span", "cat", t.category));
+  card.append(l1);
+  if (t.url) { const u = el("div", "url"); u.textContent = t.url; card.append(u); }
+  card.append(makeNoteArea(t));
+  const controls = el("div", "controls");
+  controls.append(verdicts);
+  if (ctx.seed && ctx.seed.kind === "seed") controls.append(mkSplit(ctx, t));
+  card.append(controls);
+  paintVerdicts(card, t);   // renders the date field / let-go ✕ for this state
+  return card;
+}
+
+function mkCurDot() { const d = el("span", "curdot"); d.title = "The active tab in its window — what you'd see if you switched to it"; return d; }
+
+function mkJumpArrow(t) {
+  const a = el("span", "jump-arrow", "↗");
+  a.title = "Jump to this tab in Safari";
+  a.onclick = () => focusTab(t);
+  return a;
+}
+
+// A Safari-suspended tab: title survives, URL doesn't. "asleep" is self-evident
+// where the old "napped" needed founder-brain.
+function mkAsleep() {
+  const s = el("span", "napped", "asleep");
+  s.title = "Safari hasn't loaded this tab since restart — its address comes back when you visit it";
+  return s;
+}
+
+function mkSplit(ctx, t) {
+  const sp = el("button", "split", "not this topic");
+  sp.title = "This tab doesn't belong in this topic — move it out (remembered, undoable)";
+  sp.onclick = () => splitTab(ctx.seed, t);
+  return sp;
+}
+
+function makeNoteArea(t, noteToggle) {
+  const ta = el("textarea");
+  ta.placeholder = "why is this open? (the note is the point)";
+  ta.value = t.note || "";
+  if (t.note && t.note.trim()) ta.classList.add("noted");
+  let h, pending = false;
+  // Debounced save; `keepalive` lets a save survive the page unloading.
+  const save = (keepalive) => {
+    if (!pending) return;
+    clearTimeout(h); pending = false;
+    fetch("/api/note", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: t.url, title: t.title, note: ta.value }),
+      keepalive: !!keepalive,
+    });
+  };
+  ta.addEventListener("input", () => {
+    t.note = ta.value; ta.classList.toggle("noted", !!ta.value.trim());
+    if (noteToggle) noteToggle.classList.toggle("has", !!ta.value.trim());
+    clearTimeout(h); pending = true;
+    h = setTimeout(save, 500);
+    refreshFirstWin();   // step 1 checks off the moment a note has content
+  });
+  // Flush the debounce on any exit path: losing focus, and (via _flushNote)
+  // right before a caller removes the node. Without this the last keystrokes
+  // typed inside the 500ms window are lost.
+  ta.addEventListener("blur", () => save(false));
+  ta._flushNote = () => save(true);
+  return ta;
+}
+
+async function focusTab(t) {
+  if (t.window_id == null || t.tab_index == null) { toast("Can't locate that tab"); return; }
+  toast("Jumping to Safari…");
+  const res = await api("/api/focus", { window_id: t.window_id, tab_index: t.tab_index, url: t.url, title: t.title });
+  if (res && res.error) { toast(res.detail || res.error); return; }
+  if (res && res.result && res.result.focused === false)
+    toast("That window seems to have closed — hit Refresh");
+}
+
+async function setVerdict(t, verdict, date) {
+  // Capture window readiness BEFORE the change so we can spot the flip to ready.
+  const w = (STATE && STATE.windows || []).find(w => w.tab_keys.includes(t.key));
+  const wasReady = w ? prog(w.tab_keys).ready : false;
+
+  t.verdict = verdict; t.verdict_date = date || "";
+  const card = document.querySelector(`.tab[data-key="${cssEsc(t.key)}"]`);
+  if (card) paintVerdicts(card, t);          // surgical, snappy — no full re-render
+  // Live-update the section's progress meter, but DON'T reorder — cards
+  // jumping mid-triage is worse than a stale order until the next refresh.
+  if (VIEW === "windows") updateWindowSafe(t);
+  else if (VIEW === "topics") updateClusterMeter(t);
+  updateTodoBadge();                          // do/dated/read may shift the count
+  refreshFirstWin();                          // steps 2 (verdict) & 3 (green window)
+  const res = await api("/api/verdict", { url: t.url, title: t.title, verdict, date: date || "" });
+  if (res && res.error) { toast(res.error); return; }
+
+  // F4: settling a tab in Topics/To dos can quietly flip a whole window to
+  // closeable — closeability lives in Windows view, so bridge to it. When both
+  // could fire, the window-ready toast wins (it implies the archive succeeded).
+  const nowReady = w ? prog(w.tab_keys).ready : false;
+  if (w && !wasReady && nowReady && VIEW !== "windows") {
+    toastAction(`Window ${w.window_index} is now safe to close`, "Show it →", () => jumpToWindow(w.window_id));
+  } else if (verdict === "done") {
+    toast("Archived to your done log");
+  }
+}
+
+// Switch to Windows view and scroll the named window into view, expanded.
+function jumpToWindow(window_id) {
+  VIEW = "windows";
+  COLLAPSED.delete("win:" + window_id); saveCollapsed();
+  render();   // re-renders the sidebar highlight + the Windows list
+  const head = document.querySelector(`.win-head[data-winid="${cssEsc(String(window_id))}"]`);
+  if (head) head.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function updateWindowSafe(t) {
+  const w = STATE.windows.find(w => w.tab_keys.includes(t.key));
+  if (!w) return;
+  const head = document.querySelector(`.win-head[data-winid="${cssEsc(String(w.window_id))}"]`);
+  if (!head) return;
+  const p = prog(w.tab_keys);
+  head.classList.toggle("safe", p.ready);
+  head.querySelector(".state").textContent = p.ready ? WIN_SAFE : WIN_UNSAFE;
+  repaintMeter(head, w.tab_keys);
+}
+
+function updateClusterMeter(t) {
+  const c = STATE.clusters.find(c => c.tab_keys.includes(t.key));
+  if (!c) return;
+  repaintMeter(document.querySelector(`.cluster-head[data-cluster="${cssEsc(c.id)}"]`), c.tab_keys);
+}
+
+function cssEsc(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : s.replace(/"/g, '\\"'); }
+
+async function splitTab(seed, t) {
+  const gram = seed.id.replace(/^seed:/, "");
+  await api("/api/split", { seed: gram, key: t.key });
+  await load();                       // re-cluster so the tab lands in its new home
+  const dest = destinationOf(t.key);  // ...then tell the user WHERE it went
+  toastAction(`Moved to ${dest}`, "Undo", () => unsplitTab(gram, t.key));
+}
+
+async function unsplitTab(gram, key) {
+  await api("/api/unsplit", { seed: gram, key });
+  await load();
+  toast("Back in the topic");
+}
+
+// Where a key lives now, for the "Moved to X" toast after a split.
+function destinationOf(key) {
+  const c = (STATE.clusters || []).find(c => c.tab_keys.includes(key));
+  if (c) return c.label;
+  if ((STATE.unclustered || []).includes(key)) return "Everything else";
+  return "elsewhere";
+}
+
+async function closeWindow(w) {
+  const n = w.tab_keys.length;
+  if (!confirm(`Close Window ${w.window_index}? It has ${n} tab${n>1?"s":""}. This closes the real Safari window. Your notes and done log stay.`)) return;
+  const res = await api("/api/close", { type: "window", window_id: w.window_id, confirm: true });
+  if (res.ok) { playCloseSound(); toast("Window closed"); load(); } else toast(res.detail || res.error || "Close failed");
+}
+
+async function closeDupes(d) {
+  const n = d.count - 1;
+  if (!confirm(`Close ${n} duplicate tab${n>1?"s":""} of this URL, keeping one?\n\n${d.url}`)) return;
+  const res = await api("/api/close", { type: "dupes", url: d.url, confirm: true });
+  if (res.ok) { playCloseSound(); toast(`Closed ${res.result.count} extra${res.result.count!==1?"s":""}`); load(); } else toast(res.detail || res.error || "Close failed");
+}
+
+// -- To dos view: act mode. Verdicts are proto-to-dos; here you knock them out.
+const TODO_BUCKETS = [
+  ["overdue",  "Overdue",   "past their date"],
+  ["thisweek", "This week", "due within the next 7 days"],
+  ["later",    "Later",     "scheduled further out"],
+  ["someday",  "Someday",   "an action to take, no date yet"],
+];
+
+function localISO(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")
+       + "-" + String(d.getDate()).padStart(2, "0");
+}
+function todayISO() { return localISO(new Date()); }
+function weekEndISO() { const d = new Date(); d.setDate(d.getDate() + 6); return localISO(d); }
+
+// ISO date strings sort lexicographically, so plain < / <= comparisons work.
+function todoBucket(t) {
+  if (t.verdict === "do") return "someday";
+  if (t.verdict === "dated") {
+    const d = (t.verdict_date || "").trim();
+    if (!d) return "someday";               // dated but no date yet -> park in Someday
+    if (d < todayISO()) return "overdue";
+    if (d <= weekEndISO()) return "thisweek";
+    return "later";
+  }
+  return null;
+}
+
+function todoTabs() {
+  if (!STATE) return [];
+  return Object.values(STATE.tabs).filter(t => t.verdict === "do" || t.verdict === "dated");
+}
+
+function updateTodoBadge() {
+  const badge = $("#todo-badge"); if (!badge) return;
+  const n = todoTabs().filter(t => { const b = todoBucket(t); return b === "overdue" || b === "thisweek"; }).length;
+  badge.textContent = n ? String(n) : "";
+  badge.classList.toggle("show", n > 0);
+  badge.title = n ? `${n} to-do${n > 1 ? "s" : ""} overdue or due this week` : "";
+}
+
+function clusterLabelOf(key) {
+  const c = (STATE.clusters || []).find(c => c.tab_keys.includes(key));
+  return c ? c.label : null;
+}
+
+// Group a bucket's tabs by their topic cluster — clusters ARE projects in act
+// mode. Keep STATE.clusters order; ungrouped tabs fall to the end.
+function groupByCluster(list) {
+  const UNGROUPED = Symbol("ungrouped");
+  const byLabel = new Map();
+  list.forEach(t => {
+    const k = clusterLabelOf(t.key) || UNGROUPED;
+    if (!byLabel.has(k)) byLabel.set(k, []);
+    byLabel.get(k).push(t);
+  });
+  const groups = [];
+  (STATE.clusters || []).forEach(c => {
+    if (byLabel.has(c.label)) { groups.push({ label: c.label, tabs: byLabel.get(c.label) }); byLabel.delete(c.label); }
+  });
+  byLabel.forEach((tabs, k) => groups.push({ label: k === UNGROUPED ? null : k, tabs }));
+  return groups;
+}
+
+function fmtDate(iso) {
+  const p = (iso || "").split("-");
+  if (p.length !== 3) return iso;
+  return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function renderTodos(main) {
+  const tabs = todoTabs();
+  const reading = Object.values(STATE.tabs).filter(t => t.verdict === "read");
+  if (!tabs.length && !reading.length) {
+    main.append(el("div", "empty",
+      "No to-dos yet. Give a tab a “Do” or “Date” verdict in Topics and it shows up here to knock out."));
+    return;
+  }
+  const byBucket = {};
+  tabs.forEach(t => { const b = todoBucket(t); if (b) (byBucket[b] = byBucket[b] || []).push(t); });
+  TODO_BUCKETS.forEach(([id, label, sub]) => {
+    const list = byBucket[id];
+    if (list && list.length) main.append(makeTodoBucket(id, label, sub, list));
+  });
+  if (reading.length) main.append(makeTodoBucket("reading", "Reading shelf", "read it when you get a minute", reading));
+}
+
+function makeTodoBucket(id, label, sub, list) {
+  const box = el("div", "cluster todo-bucket" + (id === "overdue" ? " overdue" : ""));
+  const head = el("div", "cluster-head");
+  head.append(el("h2", null, label));
+  head.append(el("span", "bsub", sub));
+  head.append(el("span", "n", `${list.length} ${list.length === 1 ? "tab" : "tabs"}`));
+  box.append(head);
+  const body = el("div", "cluster-body");
+  groupByCluster(list).forEach(g => {
+    if (g.label) body.append(el("div", "todo-group-label", g.label));
+    g.tabs.forEach(t => body.append(todoRow(t)));
+  });
+  box.append(body);
+  return box;
+}
+
+function todoRow(t) {
+  const row = el("div", "todo-row"); row.dataset.key = t.key;
+  const check = el("button", "todo-check", "✓");
+  check.title = "Check off — archive to your done log";
+  check.onclick = () => checkOffTodo(t);
+  row.append(check);
+
+  const mid = el("div", "todo-mid");
+  const hasNote = !!(t.note && t.note.trim());
+  const task = el("div", "todo-task" + (hasNote ? "" : " untitled"), hasNote ? t.note.trim() : (t.title || "(untitled)"));
+  mid.append(task);
+  // The title is the reference (small); if it's already the task text, skip it.
+  if (hasNote && (t.title || t.url)) {
+    const ref = el("button", "todo-ref", t.title || t.url);
+    ref.title = "Jump to this tab in Safari";
+    ref.onclick = () => focusTab(t);
+    mid.append(ref);
+  } else {
+    // no note: make the task text itself the jump target
+    task.style.cursor = "pointer";
+    task.title = "Jump to this tab in Safari";
+    task.onclick = () => focusTab(t);
+  }
+  row.append(mid);
+
+  if (t.verdict === "dated" && (t.verdict_date || "").trim()) {
+    row.append(el("span", "todo-date" + (todoBucket(t) === "overdue" ? " overdue" : ""), fmtDate(t.verdict_date)));
+  }
+  return row;
+}
+
+async function checkOffTodo(t) {
+  const res = await api("/api/verdict", { url: t.url, title: t.title, verdict: "done", date: "" });
+  if (res && res.error) { toast(res.error); return; }
+  t.verdict = "done"; t.verdict_date = "";
+  await load();                          // it leaves the to-do list; re-read + re-render
+  if (t.url) toastAction("Checked off — archived", "Close its tab too?", () => closeTabNow(t));
+  else toast("Checked off — archived to your done log");
+}
+
+async function closeTabNow(t) {
+  if (!t.url) { toast("Can't close an asleep tab by itself — close its window instead"); return; }
+  const res = await api("/api/close", { type: "tab", url: t.url, confirm: true });
+  if (res.ok) { playCloseSound(); toast("Tab closed"); load(); }
+  else toast(res.detail || res.error || "Close failed");
+}
+
+async function renderDone(main) {
+  main.innerHTML = '<div class="empty">Loading&hellip;</div>';
+  const data = await api("/api/done-log");
+  main.innerHTML = "";
+  const head = el("div", "cluster-head"); head.style.cursor = "default";
+  head.append(el("h2", null, "What you tied off")); main.append(head);
+  if (!data.entries.length) { main.append(el("div", "empty", "Nothing in the done log yet. Mark a tab done to start the record.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  data.entries.forEach(e => {
+    const row = el("div", "log-entry");
+    row.append(el("div", "lt", e.title || e.url || "(untitled)"));
+    row.append(el("div", "lm", (e.note ? e.note + "  ·  " : "") + (e.done_at || "")));
+    b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function currentSectionIds() {
+  if (!STATE) return [];
+  if (VIEW === "topics") {
+    const ids = STATE.clusters.map(c => c.id);
+    if (STATE.unclustered.length) ids.push("unclustered");
+    return ids;
+  }
+  if (VIEW === "windows") return STATE.windows.map(w => "win:" + w.window_id);
+  return [];
+}
+// F15: "Collapse all" is a quiet right-aligned text link above the list (only
+// in views with collapsible sections), no longer header chrome.
+function makeCollapseLink() {
+  const row = el("div", "listtools");
+  if (VIEW === "topics" || VIEW === "windows") {
+    const btn = el("button", "linkbtn", "Collapse all"); btn.id = "collapse-all";
+    btn.onclick = toggleCollapseAll;
+    row.append(btn);
+  }
+  return row;
+}
+
+function toggleCollapseAll() {
+  const ids = currentSectionIds();
+  const allCollapsed = ids.length && ids.every(id => COLLAPSED.has(id));
+  if (allCollapsed) ids.forEach(id => COLLAPSED.delete(id));
+  else ids.forEach(id => COLLAPSED.add(id));
+  saveCollapsed(); render();
+}
+
+function syncCollapseAllLabel() {
+  const link = $("#collapse-all"); if (!link) return;
+  const ids = currentSectionIds();
+  const allCollapsed = ids.length && ids.every(id => COLLAPSED.has(id));
+  link.textContent = allCollapsed ? "Expand all" : "Collapse all";
+}
+
+// (View switching lives on each sidebar item's onclick, wired in renderSidebar.)
+$("#density").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-density]"); if (!b) return;
+  DENSITY = b.dataset.density; localStorage.setItem("le_density", DENSITY);
+  document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+$("#refresh").onclick = load;
+
+// Closing/hiding the page flushes any note still inside its 500ms debounce.
+window.addEventListener("pagehide", () => {
+  document.querySelectorAll(".tab textarea").forEach(ta => ta._flushNote && ta._flushNote());
+});
+
+document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x.dataset.density === DENSITY));
+renderSidebar();   // paint the source list + spool picker before the first extract lands
+load();
+</script>
+
+
+<div id="demo-banner">
+  <span>🧶 <strong>Live demo</strong> — every tab here is simulated. Notes, verdicts, and closes all work; nothing real is touched, and nothing you type leaves this page.</span>
+  <a href="https://github.com/ssskay/loose-ends" target="_blank" rel="noopener">Get the real thing →</a>
+</div>
+<style>
+  #demo-banner { position: fixed; bottom: 14px; right: 14px; z-index: 99;
+    max-width: 340px; background: var(--panel, #fff); border: 1px solid var(--line, #ddd);
+    border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.12); padding: 10px 12px;
+    font-size: 12.5px; line-height: 1.45; }
+  #demo-banner a { display: inline-block; margin-top: 4px; color: var(--accent, #3a5fa8); font-weight: 600; }
+</style>
+

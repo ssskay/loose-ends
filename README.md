@@ -2,6 +2,8 @@
 
 **Intent-first window triage for Safari.** Every open window is a loose end — something Past You meant to do. This ties them off.
 
+**[▶ Try the live demo](https://ssskay.github.io/loose-ends/)** — the real dashboard running on simulated tabs. Write notes, hand out verdicts, watch a window turn green, close it (sound included). Nothing real is touched; the whole thing resets on reload.
+
 > Inspired by **[tab-out](https://github.com/zarazhangrui/tab-out) by Zara Zhang** — the Chrome extension that turns your open tabs into a dashboard. Loose Ends is not a fork (different browser, different language, zero shared code); it's a Safari-native cousin with a different thesis. Credit where it's due: tab-out is great, and this exists because of it.
 >
 > **On Chrome? Use [tab-out](https://github.com/zarazhangrui/tab-out) — it's great.** Loose Ends exists because Safari people deserve tools too.
