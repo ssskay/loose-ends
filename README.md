@@ -4,9 +4,7 @@
 
 **[▶ Try the live demo](https://ssskay.github.io/loose-ends/)** — the real dashboard running on simulated tabs. Write notes, hand out verdicts, watch a window turn green, close it (sound included). Nothing real is touched; the whole thing resets on reload.
 
-> Inspired by **[tab-out](https://github.com/zarazhangrui/tab-out) by Zara Zhang** — the Chrome extension that turns your open tabs into a dashboard. Loose Ends is not a fork (different browser, different language, zero shared code); it's a Safari-native cousin with a different thesis. Credit where it's due: tab-out is great, and this exists because of it.
->
-> **On Chrome? Use [tab-out](https://github.com/zarazhangrui/tab-out) — it's great.** Loose Ends exists because Safari people deserve tools too.
+![The loop: write a why-note, give a verdict, the window turns green, close it — the intent survives](assets/demo.gif)
 
 ---
 
@@ -14,9 +12,9 @@
 
 I build tools that fit how I actually work, and this project is me opening up about that. There's no B2B AI SaaS goal here. It's just: this is how I work, and this is how it could be just a bit better.
 
-Who even uses Safari? Hello — me. I'm always sad there aren't nearly as many extensions for Safari. So I build my own.
+Who even uses Safari? Hello — me. Too many Chrome windows will straight-up crash my computer; Safari stays light no matter how bad my window situation gets, and every one of them syncs to my iPhone. (Does anyone even use Chrome on their iPhone?) Hello, locked into the Apple ecosystem — and honestly, comfortable here. The tradeoff is that nobody builds extensions for us. So I build my own.
 
-Tab Out answers *"what do I have open?"* Loose Ends answers *"why is it open, and how do I close it without losing the intent?"*
+[tab-out](https://github.com/zarazhangrui/tab-out) answers *"what do I have open?"* Loose Ends answers *"why is it open, and how do I close it without losing the intent?"* (More on tab-out [below](#credit-where-its-due) — it's the reason this exists.)
 
 Every Safari window exists because Past You wanted something. The window **is** the to-do; that's why you can't close it. Loose Ends lets each tab's intent become a **note + verdict + (optional) date**, so the window can close and the intent survives.
 
@@ -25,6 +23,8 @@ Every Safari window exists because Past You wanted something. The window **is** 
 ### Topics, not containers
 
 A window is just where things happened to land. Tangents open in whatever window is frontmost, and one real topic scatters across many windows. So Loose Ends clusters **topic-first and window-blind** — a "Ditto" search, an eBay listing, and a plush page cluster together even though they're in three different windows. Windows show up only as physical metadata: a small `W12` badge on each tab, and the thing you actually close.
+
+![Topics view: one Ditto Plush topic gathered from windows 1, 2, and 4 — the W badges are the only place windows appear](assets/topics.png)
 
 ---
 
@@ -40,6 +40,8 @@ A window is just where things happened to land. Tangents open in whatever window
 - **Set aside.** Homepages (Gmail, X, YouTube), localhost dev servers with port numbers, duplicate tabs, search-results tabs (the query you typed *is* the intent), and video/watch pages each get their own spot in the sidebar — set aside, out of the way of real triage.
 - **Asleep-tab safe.** Safari nulls a suspended ("asleep") tab's URL but keeps its title. Loose Ends keys notes on the URL *and* the title, so a note never vanishes when Safari suspends a tab — and reattaches when it wakes.
 - **Make it yours.** A neutral Mac-native base plus a one-click **yarn-spool** accent (denim · thread teal · violet · rose · terracotta). Green (safe) and amber (urgency) never change — they mean something.
+
+![Windows view: the Ready-to-close shelf — Window 4 is green because every tab is settled; Window 1 shows how far it has to go](assets/windows.png)
 
 **The hard rule:** the machine never closes anything in Safari except a close you clicked and confirmed. Every close is logged to `logs/loose-ends.log`.
 
@@ -142,6 +144,10 @@ AI/LLM anything · auto-close · background daemons · accounts/sync · notifica
 **The v2 direction — a real browser extension.** No Python server, no Automation-permission dance, and (on Chrome) it can even replace your new-tab page. It reuses this UI and this window-blind clustering; only the Safari-via-AppleScript backend is swapped for the `browser.tabs` API. Chrome-first (no Apple account needed), with a Safari build once the Apple Developer license lands. The working scaffold lives in [`extension/`](extension/) — loadable unpacked today.
 
 ---
+
+## Credit where it's due
+
+Loose Ends was inspired by **[tab-out](https://github.com/zarazhangrui/tab-out) by Zara Zhang** — the Chrome extension that turns your open tabs into a dashboard. It's not a fork (different browser, different language, zero shared code); it's a Safari-native cousin with a different thesis. **On Chrome? Use tab-out — it's great.** Loose Ends exists because Safari people deserve tools too.
 
 ## License
 
