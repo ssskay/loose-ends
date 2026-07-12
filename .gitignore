@@ -12,3 +12,10 @@ logs/*.out
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# internal process docs — local only, not part of the public repo
+SPEC_*.md
+*_AUDIT_*.md
+BATCH_REPORT_*.md
+POLISH_*.md
+QUEUED_*.md
