@@ -312,7 +312,18 @@
   }
   .tab.compact .note-toggle:hover { color: var(--accent); }
   .tab.compact .note-toggle.has { color: var(--accent); }
-  .tab.compact .compact-note { flex-basis: 100%; order: 9; }
+  /* Opening a note in compact view must never cost the title. The note takes
+     over the verdict chips' space instead; the title stays put (truncated). */
+  .tab.compact .compact-note { flex: 1 1 auto; min-width: 0; }
+  .tab.compact .compact-note textarea { width: 100%; min-height: 30px; height: 32px; }
+  .tab.compact.noting .verdicts,
+  .tab.compact.noting .datefield,
+  .tab.compact.noting .letgo-close,
+  .tab.compact.noting .split { display: none; }
+  .tab.compact.noting .title-btn {
+    flex: 0 1 auto; max-width: 45%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
 
   .dup-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
   .dup-row:first-child { border-top: 0; }
@@ -426,7 +437,7 @@
   <div class="side-tagline">why is it open, and how do I close it without losing the intent?</div>
   <div class="side-sec-label">Views</div>
   <nav id="side-views"></nav>
-  <div class="side-sec-label" id="side-ambient-label" style="display:none">Always open anyway</div>
+  <div class="side-sec-label" id="side-ambient-label" style="display:none">Set aside</div>
   <nav id="side-ambient"></nav>
   <div class="side-foot">
     <div class="sf-label">Yarn spool</div>
@@ -601,8 +612,12 @@ function render() {
   if (VIEW === "duplicates") { renderDuplicates(main); window.scrollTo(0, sy); return; }
   if (VIEW === "localhost") { renderLocalhost(main); window.scrollTo(0, sy); return; }
   if (VIEW === "homepages") { renderHomepages(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "searches") { renderSearches(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "media") { renderMedia(main); window.scrollTo(0, sy); return; }
   main.append(makeCollapseLink());     // F15: a text link above the list, not header chrome
-  if (VIEW === "topics") renderTopics(main); else renderWindows(main);
+  if (VIEW === "topics") renderTopics(main);
+  else if (VIEW === "category") renderByCategory(main);
+  else renderWindows(main);
   syncCollapseAllLabel();
   window.scrollTo(0, sy);
 }
@@ -613,8 +628,8 @@ function setView(v) { VIEW = v; render(); }
 function tabByKey(k) { return STATE.tabs[k]; }
 
 // ---- macOS sidebar source list (supersedes the old top tab bar + top panels).
-const VIEW_ITEMS = [["topics","Topics"], ["todos","To dos"], ["windows","Windows"], ["done","Done"]];
-const AMBIENT_ITEMS = [["duplicates","Duplicates"], ["localhost","Localhost"], ["homepages","Homepages"]];
+const VIEW_ITEMS = [["topics","Topics"], ["category","By category"], ["todos","To dos"], ["windows","Windows"], ["done","Done"]];
+const AMBIENT_ITEMS = [["duplicates","Duplicates"], ["localhost","Localhost"], ["homepages","Homepages"], ["searches","Searches"], ["media","Media"]];
 
 function ambientCount(id) {
   if (!STATE) return 0;
@@ -622,6 +637,8 @@ function ambientCount(id) {
   if (id === "duplicates") return g.duplicates.length;
   if (id === "localhost") return g.localhost.length;
   if (id === "homepages") return g.homepages.length;
+  if (id === "searches") return (g.searches || []).length;
+  if (id === "media") return (g.media || []).length;
   return 0;
 }
 
@@ -730,6 +747,75 @@ function renderHomepages(main) {
     row.append(btn); b.append(row);
   });
   card.append(b); main.append(card);
+}
+
+function renderSearches(main) {
+  const list = STATE.groups.searches || [];
+  main.append(ambientHeader("Searches", "the query you typed is the intent — no note needed"));
+  if (!list.length) { main.append(el("div", "empty", "No search tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n", "“" + (t.search_query || "?") + "”"));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function renderMedia(main) {
+  const list = STATE.groups.media || [];
+  main.append(ambientHeader("Media", "videos and watch pages, set aside from topics"));
+  if (!list.length) { main.append(el("div", "empty", "No media tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n", t.media_label));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+// "By category" — a second lens on the same triageable tabs (everything that
+// isn't set aside), grouped under the honest category each tab already carries
+// instead of by topic cluster. Reuses the collapsible section + tab card.
+const CATEGORY_ORDER = ["Dev", "Shopping", "Entertainment", "Reading",
+                        "Events", "Job Stuff", "Social", "Uncategorized"];
+function renderByCategory(main) {
+  const keys = [];
+  STATE.clusters.forEach(c => keys.push(...c.tab_keys));
+  keys.push(...STATE.unclustered);
+  const byCat = new Map();
+  keys.forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const cat = t.category || "Uncategorized";
+    if (!byCat.has(cat)) byCat.set(cat, []);
+    byCat.get(cat).push(t);
+  });
+  if (!byCat.size) { main.append(el("div", "empty", "No tabs to group.")); return; }
+  const cats = [...byCat.keys()].sort((a, b) => {
+    const ia = CATEGORY_ORDER.indexOf(a), ib = CATEGORY_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  cats.forEach(cat => {
+    const tabs = byCat.get(cat);
+    const id = "cat:" + cat;
+    const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
+    const head = el("div", "cluster-head");
+    head.append(el("span", "chev", "▾"));
+    head.append(el("h2", null, cat));
+    head.append(el("span", "kind", "category"));
+    head.append(makeMeter(tabs.map(t => t.key)));
+    head.append(el("span", "n", `${tabs.length} tab${tabs.length !== 1 ? "s" : ""}`));
+    head.onclick = () => toggleSection(id, box);
+    box.append(head);
+    const body = el("div", "cluster-body");
+    tabs.forEach(t => body.append(tabCard(t, {})));
+    box.append(body); main.append(box);
+  });
 }
 
 // F13 — guided first win. The note -> verdict -> green-window -> close loop is
@@ -1021,10 +1107,12 @@ function tabCard(t, ctx) {
       if (cn) {
         const ta = cn.querySelector("textarea");
         if (ta && ta._flushNote) ta._flushNote();   // don't drop the last keystrokes
-        cn.remove(); return;
+        cn.remove(); card.classList.remove("noting"); return;
       }
+      // Note replaces the verdict chips (see .noting CSS); title stays visible.
+      card.classList.add("noting");
       cn = el("div", "compact-note"); cn.append(makeNoteArea(t, noteToggle));
-      card.append(cn); cn.querySelector("textarea").focus();
+      card.insertBefore(cn, noteToggle); cn.querySelector("textarea").focus();
     };
     card.append(noteToggle);
     if (ctx.seed && ctx.seed.kind === "seed") card.append(mkSplit(ctx, t));

@@ -31,7 +31,7 @@ from clustering import cluster_tabs, titleize
 from extractor import SafariUnavailable, extract_tabs
 from keys import (
     classify_category, homepage_label, is_missing_url, localhost_port,
-    registered_domain, search_query, tab_key,
+    media_label, registered_domain, search_query, tab_key,
 )
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -97,6 +97,7 @@ def build_payload(conn):
                 "homepage_label": homepage_label(url),
                 "localhost_port": localhost_port(url),
                 "search_query": search_query(url),
+                "media_label": media_label(url),
             }
             if uh:
                 dup_index.setdefault(uh, []).append(key)
@@ -135,6 +136,19 @@ def build_payload(conn):
     homepage_set = set(homepage_keys)
     localhost_set = {lt["key"] for lt in localhost_tabs}
 
+    # Searches and media are ambient too — the typed query / "watch this" IS the
+    # intent, so they're set aside from topic clustering (no note needed). Assign
+    # each tab to exactly one bucket, earliest wins, so nothing double-lists.
+    search_keys = [t["key"] for t in tab_list
+                   if t["search_query"]
+                   and t["key"] not in homepage_set and t["key"] not in localhost_set]
+    search_set = set(search_keys)
+    media_keys = [t["key"] for t in tab_list
+                  if t["media_label"]
+                  and t["key"] not in homepage_set and t["key"] not in localhost_set
+                  and t["key"] not in search_set]
+    media_set = set(media_keys)
+
     duplicates = []
     for uh, ks in dup_index.items():
         if len(ks) >= 2:
@@ -149,7 +163,8 @@ def build_payload(conn):
 
     # Topic clustering runs over everything that isn't ambient homepage/local.
     clusterable = [t for t in tab_list
-                   if t["key"] not in homepage_set and t["key"] not in localhost_set]
+                   if t["key"] not in homepage_set and t["key"] not in localhost_set
+                   and t["key"] not in search_set and t["key"] not in media_set]
     clusters, unclustered = cluster_tabs(clusterable, splits=store.get_splits(conn))
 
     # Remembered splits, for the review/unmake panel. Overlay the live title
@@ -178,6 +193,8 @@ def build_payload(conn):
             "homepages": homepage_keys,
             "localhost": localhost_tabs,
             "duplicates": duplicates,
+            "searches": search_keys,
+            "media": media_keys,
         },
     }
 

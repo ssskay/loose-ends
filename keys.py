@@ -198,6 +198,36 @@ def search_query(url):
     return q or None
 
 
+# Media / watch surfaces — a video page is an intent of its own ("watch this"),
+# not a topic loose end, so it's set aside like a homepage. (host, path-prefixes
+# that mean "a video"; None = any non-root path is a video) -> label
+_MEDIA = [
+    ("youtube.com", ("/watch", "/shorts", "/live", "/embed"), "YouTube"),
+    ("www.youtube.com", ("/watch", "/shorts", "/live", "/embed"), "YouTube"),
+    ("m.youtube.com", ("/watch", "/shorts", "/live"), "YouTube"),
+    ("youtu.be", None, "YouTube"),
+]
+
+
+def media_label(url):
+    """If this URL is a video/watch page, return its label, else None."""
+    host = host_of(url)
+    if not host:
+        return None
+    try:
+        path = urlparse(url.strip()).path
+    except Exception:
+        return None
+    for h, prefixes, label in _MEDIA:
+        if host != h:
+            continue
+        if prefixes is None:
+            return label if path.strip("/") else None
+        if any(path.startswith(p) for p in prefixes):
+            return label
+    return None
+
+
 # Universal, honest categories (spec: Dev, Shopping, Entertainment, Reading,
 # Events, Job Stuff, Social, Uncategorized). Substring match on host.
 _CATEGORY_RULES = [

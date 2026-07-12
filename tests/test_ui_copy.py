@@ -81,6 +81,32 @@ class TestF14Renames(UICopyTest):
         self.assertPresent("↗")
 
 
+class TestSetAsideAndCompactNote(UICopyTest):
+    def test_sidebar_section_renamed_set_aside(self):
+        # the section header over Duplicates/Localhost is "Set aside" now;
+        # "always open anyway" survives only as the Homepages group subtitle.
+        self.assertPresent(">Set aside<")
+        self.assertAbsent(">Always open anyway<")
+        self.assertPresent("always open anyway")   # still the Homepages subtitle
+
+    def test_compact_note_replaces_chips_keeps_title(self):
+        # opening a note in compact view must not collapse the title
+        self.assertPresent('.tab.compact.noting .verdicts')
+        self.assertPresent('classList.add("noting")')
+
+
+class TestNewGroupings(UICopyTest):
+    def test_searches_and_media_are_sidebar_sources(self):
+        self.assertPresent("renderSearches")
+        self.assertPresent("renderMedia")
+        self.assertPresent('["searches","Searches"]')
+        self.assertPresent('["media","Media"]')
+
+    def test_by_category_view(self):
+        self.assertPresent("renderByCategory")
+        self.assertPresent('["category","By category"]')
+
+
 class TestF13FirstWin(UICopyTest):
     def test_checklist_replaces_intro(self):
         self.assertPresent("le_firstwin_done")

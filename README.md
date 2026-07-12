@@ -32,10 +32,10 @@ A window is just where things happened to land. Tangents open in whatever window
 - **Why-notes.** One field per tab: why is this open? The note is the product.
 - **Verdicts.** **Do · Read · Date · Done · Let go.** One click.
 - **Safe-to-close, by window.** In the Windows view, a window turns **green** once every tab in it is settled; the green ones float up into a "Ready to close" shelf at the top. Green means *you* may close it — nothing is ever closed by the machine.
-- **Four views, one loop.** **Topics** (what is all this?) → **To dos** (knock them out, bucketed by urgency + grouped by topic) → **Windows** (close what's settled) → **Done** (what you tied off).
+- **Four views, one loop.** **Topics** (what is all this?) → **To dos** (knock them out, bucketed by urgency + grouped by topic) → **Windows** (close what's settled) → **Done** (what you tied off). Plus **By category** — a second lens on the same tabs (Dev, Shopping, Reading, …) when topic clusters aren't the grouping you need.
 - **Guided first run.** A live 3-step checklist teaches the note → verdict → green-window → close loop on your *real* tabs, then disappears for good.
 - **Done log.** Marking a tab **Done** archives it (title + note + date). Closing a window never deletes history. "What did I actually tie off this week?" becomes a query.
-- **Ambient groups.** Homepages (Gmail, X, YouTube), localhost dev servers with port numbers, and duplicate tabs each get their own spot in the sidebar — "always open anyway," out of the way of real triage.
+- **Set aside.** Homepages (Gmail, X, YouTube), localhost dev servers with port numbers, duplicate tabs, search-results tabs (the query you typed *is* the intent), and video/watch pages each get their own spot in the sidebar — set aside, out of the way of real triage.
 - **Asleep-tab safe.** Safari nulls a suspended ("asleep") tab's URL but keeps its title. Loose Ends keys notes on the URL *and* the title, so a note never vanishes when Safari suspends a tab — and reattaches when it wakes.
 - **Make it yours.** A neutral Mac-native base plus a one-click **yarn-spool** accent (denim · thread teal · violet · rose · terracotta). Green (safe) and amber (urgency) never change — they mean something.
 
@@ -135,9 +135,9 @@ Tests never touch Safari — the extractor is mocked, so the suite is safe to ru
 
 AI/LLM anything · auto-close · background daemons · accounts/sync · notifications.
 
-**Queued for v1:** *Export cluster as AI brief* — one button that turns a cluster into a markdown brief (URLs + notes + verdicts) you can paste into any AI: *"help me knock out these loose ends."* See [`QUEUED_v1-ai-brief.md`](QUEUED_v1-ai-brief.md).
+**Queued for v1:** *Export cluster as AI brief* — one button that turns a cluster into a markdown brief (URLs + notes + verdicts) you can paste into any AI: *"help me knock out these loose ends."*
 
-**The v2 direction — a real browser extension.** No Python server, no Automation-permission dance, and (on Chrome) it can even replace your new-tab page. It reuses this UI and this window-blind clustering; only the Safari-via-AppleScript backend is swapped for the `browser.tabs` API. Chrome-first (no Apple account needed), with a Safari build once the Apple Developer license lands. Scaffold lives on the `extension-mvp` branch.
+**The v2 direction — a real browser extension.** No Python server, no Automation-permission dance, and (on Chrome) it can even replace your new-tab page. It reuses this UI and this window-blind clustering; only the Safari-via-AppleScript backend is swapped for the `browser.tabs` API. Chrome-first (no Apple account needed), with a Safari build once the Apple Developer license lands. The working scaffold lives in [`extension/`](extension/) — loadable unpacked today.
 
 ---
 

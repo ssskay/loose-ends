@@ -150,6 +150,24 @@ class TestAmbientGrouping(PayloadTest):
         self.assertEqual(len(g["localhost"]), 1)
         self.assertEqual(g["localhost"][0]["port"], "3000")
 
+    def test_searches_and_media_set_aside_from_clusters(self):
+        search_url = "https://google.com/search?q=ditto+plush"
+        watch_url = "https://www.youtube.com/watch?v=abc123"
+        self.mock_extract([
+            rawtab(1, "w1", 1, "ditto plush - Google Search", search_url),
+            rawtab(1, "w1", 2, "Some Cool Video", watch_url),
+            rawtab(1, "w1", 3, "A normal article", "https://example.com/article"),
+        ])
+        payload = self.build()
+        g = payload["groups"]
+        self.assertEqual(len(g["searches"]), 1)
+        self.assertEqual(len(g["media"]), 1)
+        # neither the search nor the watch tab should land in a topic cluster
+        clustered = {k for c in payload["clusters"] for k in c["tab_keys"]}
+        clustered |= set(payload["unclustered"])
+        self.assertFalse(clustered & set(g["searches"]))
+        self.assertFalse(clustered & set(g["media"]))
+
 
 if __name__ == "__main__":
     unittest.main()

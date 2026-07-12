@@ -84,6 +84,16 @@ class TestClassification(unittest.TestCase):
         self.assertEqual(keys.search_query("https://www.ebay.com/sch/i.html?_nkw=ditto"), "ditto")
         self.assertIsNone(keys.search_query("https://example.com/?q=nope"))
 
+    def test_media_detection(self):
+        self.assertEqual(keys.media_label("https://www.youtube.com/watch?v=abc"), "YouTube")
+        self.assertEqual(keys.media_label("https://youtube.com/shorts/xyz"), "YouTube")
+        self.assertEqual(keys.media_label("https://youtu.be/abc123"), "YouTube")
+        # a homepage / feed / search is NOT media
+        self.assertIsNone(keys.media_label("https://www.youtube.com/"))
+        self.assertIsNone(keys.media_label("https://youtu.be/"))
+        self.assertIsNone(keys.media_label("https://www.youtube.com/results?search_query=x"))
+        self.assertIsNone(keys.media_label("https://example.com/watch"))
+
     def test_categories(self):
         self.assertEqual(keys.classify_category("https://github.com/a/b"), "Dev")
         self.assertEqual(keys.classify_category("https://www.ebay.com/itm/1"), "Shopping")
