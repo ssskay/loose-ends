@@ -21,19 +21,26 @@
     });
   }
 
+  // Not every endpoint is JSON: /api/brief answers markdown, same as serve.py.
+  function textResponse(status, text, contentType) {
+    return new Response(text, { status, headers: { "Content-Type": contentType } });
+  }
+
   window.fetch = async function (input, init) {
     const raw = (typeof input === "string") ? input : (input && input.url) || "";
-    let path;
-    try { path = new URL(raw, location.href).pathname; } catch (e) { path = raw; }
+    let url = null, path;
+    try { url = new URL(raw, location.href); path = url.pathname; } catch (e) { path = raw; }
     if (!path.startsWith("/api/")) return realFetch(input, init);
 
     const method = ((init && init.method) || (typeof input === "object" && input.method) || "GET").toUpperCase();
     let body = {};
     const rawBody = (init && init.body) || (typeof input === "object" && input.body);
     if (rawBody) { try { body = JSON.parse(rawBody); } catch (e) { body = {}; } }
+    const query = url ? url.searchParams : new URLSearchParams();
 
     try {
-      const r = await route(path, method, body);
+      const r = await route(path, method, body, query);
+      if (r.text != null) return textResponse(r.status || 200, r.text, r.contentType || "text/plain; charset=utf-8");
       return jsonResponse(r.status || 200, r.data);
     } catch (e) {
       console.error("[loose-ends backend]", path, e);
@@ -41,9 +48,22 @@
     }
   };
 
-  async function route(path, method, body) {
+  async function route(path, method, body, query) {
     if (path === "/api/tabs" && method === "GET") return { data: await LE.buildPayload() };
     if (path === "/api/done-log" && method === "GET") return { data: { entries: await LE.doneLog() } };
+
+    // GET /api/brief?cluster=<id> -> a markdown brief of that cluster. Pure
+    // text: no LLM, no network — the AI stays outside. MIRRORS server.py
+    // _handle_brief().
+    if (path === "/api/brief" && method === "GET") {
+      const cid = (query.get("cluster") || "").trim();
+      if (!cid) return { status: 400, data: { error: "cluster required" } };
+      const payload = await LE.buildPayload();
+      const cluster = (payload.clusters || []).find(c => c.id === cid);
+      if (!cluster) return { status: 404, data: { error: "cluster_not_found" } };
+      const tabs = cluster.tab_keys.filter(k => k in payload.tabs).map(k => payload.tabs[k]);
+      return { text: LE.buildBrief(cluster.label, tabs), contentType: "text/markdown; charset=utf-8" };
+    }
 
     if (path === "/api/note" && method === "POST") {
       const key = await LE.setNote(body.url || "", body.title || "", body.note || "");

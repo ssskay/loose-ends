@@ -10,7 +10,7 @@
     : NS;
   const {
     extractTabs, loadAll, getStateFrom, tabKey, isMissingUrl, classifyCategory,
-    registeredDomain, homepageLabel, localhostPort, searchQuery,
+    registeredDomain, homepageLabel, localhostPort, searchQuery, mediaLabel,
     clusterTabs, splitId, titleize,
   } = dep;
 
@@ -54,6 +54,7 @@
           homepage_label: homepageLabel(url),
           localhost_port: localhostPort(url),
           search_query: searchQuery(url),
+          media_label: mediaLabel(url),
         };
       }
       if (uh) (dupIndex[uh] = dupIndex[uh] || []).push(key);
@@ -83,6 +84,18 @@
     const homepageSet = new Set(homepageKeys);
     const localhostSet = new Set(localhostTabs.map(l => l.key));
 
+    // Searches and media are ambient too — the typed query / "watch this" IS the
+    // intent, so they're set aside from topic clustering (no note needed). Assign
+    // each tab to exactly one bucket, earliest wins, so nothing double-lists.
+    // MIRRORS server.py build_payload().
+    const searchKeys = tabList.filter(t => t.search_query
+      && !homepageSet.has(t.key) && !localhostSet.has(t.key)).map(t => t.key);
+    const searchSet = new Set(searchKeys);
+    const mediaKeys = tabList.filter(t => t.media_label
+      && !homepageSet.has(t.key) && !localhostSet.has(t.key)
+      && !searchSet.has(t.key)).map(t => t.key);
+    const mediaSet = new Set(mediaKeys);
+
     const duplicates = [];
     for (const uh in dupIndex) {
       const ks = dupIndex[uh];
@@ -93,7 +106,9 @@
     }
     duplicates.sort((a, b) => b.count - a.count);
 
-    const clusterable = tabList.filter(t => !homepageSet.has(t.key) && !localhostSet.has(t.key));
+    // Topic clustering runs over everything that isn't ambient.
+    const clusterable = tabList.filter(t => !homepageSet.has(t.key) && !localhostSet.has(t.key)
+      && !searchSet.has(t.key) && !mediaSet.has(t.key));
     const splitSet = new Set(splits.map(([s, k]) => splitId(s, k)));
     const { clusters, unclustered } = clusterTabs(clusterable, 2, splitSet);
 
@@ -110,7 +125,13 @@
       windows: windowList,
       clusters, unclustered,
       splits: splitsList,
-      groups: { homepages: homepageKeys, localhost: localhostTabs, duplicates },
+      groups: {
+        homepages: homepageKeys,
+        localhost: localhostTabs,
+        duplicates,
+        searches: searchKeys,
+        media: mediaKeys,
+      },
     };
   }
 

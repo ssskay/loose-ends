@@ -70,9 +70,13 @@ class TestF14Renames(UICopyTest):
         self.assertPresent("Everything else")
         self.assertAbsent('"Unclustered"')            # no visible label (code var stays)
 
-    def test_done_log_tab_is_done(self):
-        # the view label lives in the sidebar source list (Batch 3), built in JS
-        self.assertPresent('["done","Done"]')
+    def test_done_log_tab_is_archive(self):
+        # the view label lives in the sidebar source list (Batch 3), built in JS.
+        # The redesign renamed it "Archive"; the view header echoes it and keeps
+        # the brand line as a subtitle.
+        self.assertPresent('["done", "Archive"]')
+        self.assertPresent('"Archive"')
+        self.assertPresent("what you tied off")
         self.assertAbsent(">Done log<")
         self.assertAbsent('data-view="done">Done log')
 
@@ -89,22 +93,27 @@ class TestSetAsideAndCompactNote(UICopyTest):
         self.assertAbsent(">Always open anyway<")
         self.assertPresent("always open anyway")   # still the Homepages subtitle
 
-    def test_compact_note_replaces_chips_keeps_title(self):
-        # opening a note in compact view must not collapse the title
-        self.assertPresent('.tab.compact.noting .verdicts')
-        self.assertPresent('classList.add("noting")')
+    def test_compact_note_keeps_title(self):
+        # Opening a note in compact view must not collapse the title. The
+        # redesign swapped the old "noting" class for a ✎ toggle that drops the
+        # note onto its OWN full-width row (flex-basis:100%, ordered last), so
+        # the title's row is never disturbed. Guard the mechanism that holds
+        # that invariant up.
+        self.assertPresent(".tab.compact .note-toggle")
+        self.assertPresent(".tab.compact .compact-note { flex-basis: 100%; order: 9; }")
+        self.assertPresent('el("div", "compact-note")')
 
 
 class TestNewGroupings(UICopyTest):
     def test_searches_and_media_are_sidebar_sources(self):
         self.assertPresent("renderSearches")
         self.assertPresent("renderMedia")
-        self.assertPresent('["searches","Searches"]')
-        self.assertPresent('["media","Media"]')
+        self.assertPresent('["searches", "Searches"]')
+        self.assertPresent('["media", "Media"]')
 
     def test_by_category_view(self):
         self.assertPresent("renderByCategory")
-        self.assertPresent('["category","By category"]')
+        self.assertPresent('["category", "By category"]')
 
 
 class TestF13FirstWin(UICopyTest):
@@ -114,7 +123,8 @@ class TestF13FirstWin(UICopyTest):
 
     def test_three_steps_name_the_chips(self):
         self.assertPresent("Write a why-note on any tab")
-        self.assertPresent("Do, Read, Date, Done, or Let go")
+        # the chip is labelled "To-do" now (the stored value stays "do")
+        self.assertPresent("To-do, Read, Date, Done, or Let go")
         self.assertPresent("turns green")
 
     def test_quick_win_opener(self):
@@ -138,7 +148,12 @@ class TestBatch3Theme(UICopyTest):
         self.assertAbsent("var(--yarn)")
 
     def test_native_control_plumbing(self):
-        self.assertPresent("color-scheme: light dark")
+        # Theme is explicit now, not system-driven: boot.js stamps data-theme on
+        # <html> before first paint, so each theme declares its own color-scheme
+        # instead of handing the choice to the OS via "light dark".
+        self.assertPresent("color-scheme: light")
+        self.assertPresent("color-scheme: dark")
+        self.assertAbsent("prefers-color-scheme")
         self.assertPresent("accent-color: var(--accent)")
 
     def test_spool_presets_and_default_denim(self):

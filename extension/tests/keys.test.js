@@ -60,3 +60,17 @@ test("classifyCategory", () => {
   assert.strictEqual(K.classifyCategory("https://www.youtube.com/watch?v=1"), "Entertainment");
   assert.strictEqual(K.classifyCategory("https://unknown-site.example/x"), "Uncategorized");
 });
+
+// mediaLabel — mirrors tests/test_keys.py test_media_label, case for case. A
+// watch page is media; a homepage / feed / search on the same host is not.
+test("mediaLabel spots watch pages but not feeds or searches", () => {
+  assert.strictEqual(K.mediaLabel("https://www.youtube.com/watch?v=abc"), "YouTube");
+  assert.strictEqual(K.mediaLabel("https://youtube.com/shorts/xyz"), "YouTube");
+  assert.strictEqual(K.mediaLabel("https://youtu.be/abc123"), "YouTube");
+  // a homepage / feed / search is NOT media
+  assert.strictEqual(K.mediaLabel("https://www.youtube.com/"), null);
+  assert.strictEqual(K.mediaLabel("https://youtu.be/"), null);
+  assert.strictEqual(K.mediaLabel("https://www.youtube.com/results?search_query=x"), null);
+  assert.strictEqual(K.mediaLabel("https://example.com/watch"), null);
+  assert.strictEqual(K.mediaLabel("missing value"), null);
+});

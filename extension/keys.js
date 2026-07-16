@@ -135,6 +135,30 @@
     return q || null;
   }
 
+  // Media / watch surfaces — a video page is an intent of its own ("watch this"),
+  // not a topic loose end, so it's set aside like a homepage. (host, path-prefixes
+  // that mean "a video"; null = any non-root path is a video) -> label
+  // MIRRORS keys.py _MEDIA / media_label().
+  const MEDIA = [
+    ["youtube.com", ["/watch", "/shorts", "/live", "/embed"], "YouTube"],
+    ["www.youtube.com", ["/watch", "/shorts", "/live", "/embed"], "YouTube"],
+    ["m.youtube.com", ["/watch", "/shorts", "/live"], "YouTube"],
+    ["youtu.be", null, "YouTube"],
+  ];
+
+  function mediaLabel(url) {
+    const host = hostOf(url);
+    if (!host) return null;
+    let path;
+    try { path = new URL(url.trim()).pathname; } catch (e) { return null; }
+    for (const [h, prefixes, label] of MEDIA) {
+      if (host !== h) continue;
+      if (prefixes === null) return path.replace(/^\/+|\/+$/g, "") ? label : null;
+      if (prefixes.some(p => path.startsWith(p))) return label;
+    }
+    return null;
+  }
+
   const CATEGORY_RULES = [
     ["Dev", ["github.com", "gitlab.com", "stackoverflow.com", "stackexchange.com",
              "developer.", "docs.", "npmjs.com", "pypi.org", "readthedocs",
@@ -172,7 +196,8 @@
 
   const api = {
     isMissingUrl, normalizeUrl, cyrb53, urlHash, titleHash, tabKey,
-    hostOf, registeredDomain, localhostPort, homepageLabel, searchQuery, classifyCategory,
+    hostOf, registeredDomain, localhostPort, homepageLabel, searchQuery, mediaLabel,
+    classifyCategory,
   };
   Object.assign(NS, api);
   if (typeof module !== "undefined" && module.exports) module.exports = api;

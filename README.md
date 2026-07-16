@@ -46,15 +46,16 @@ A window is just where things happened to land. Tangents open in whatever window
 
 - **Topic cards, not tab soup.** The primary view clusters your tabs by topic, window-blind. No AI — just repeated-phrase detection over your tab titles and search queries (the intent *you* typed).
 - **Why-notes.** One field per tab: why is this open? The note is the product.
-- **Verdicts.** **Do · Read · Date · Done · Let go.** One click.
+- **Verdicts.** **To-do · Read · Date · Done · Let go.** One click.
 - **Safe-to-close, by window.** In the Windows view, a window turns **green** once every tab in it is settled; the green ones float up into a "Ready to close" shelf at the top. Green means *you* may close it — nothing is ever closed by the machine.
-- **Four views, one loop.** **Topics** (what is all this?) → **To dos** (knock them out, bucketed by urgency + grouped by topic) → **Windows** (close what's settled) → **Done** (what you tied off). Plus **By category** — a second lens on the same tabs (Dev, Shopping, Reading, …) when topic clusters aren't the grouping you need.
+- **One loop, one home per verdict.** The sidebar runs in three groups. **Triage** — **Topics** (what is all this?), **By category** (a second lens on the same tabs: Dev, Shopping, Reading, … when topic clusters aren't the grouping you need), and **Windows** (close what's settled). **Queues**, where every verdict lands in exactly one place — **To-dos** (actions, grouped by topic), **Reading** (the read-later pile), **Calendar** (a month grid of the dated ones: overdue and today are marked, click a day to filter), **Archive** (what you tied off). Then **Set aside**, below.
+- **Notes filter.** **All · Has note · No note** over the card views, so you can see which tabs actually carry a why-note. It's a lens, not a recount — the meters and tab counts still reflect the whole section.
 - **Guided first run.** A live 3-step checklist teaches the note → verdict → green-window → close loop on your *real* tabs, then disappears for good.
 - **Export as AI brief.** One button per topic cluster copies its tabs — URLs, your notes, your verdicts — as a markdown brief you can paste into any AI: *"help me knock out these loose ends."* No API key, no network call, no LLM in the app; the AI stays outside, you paste the brief wherever you already work.
-- **Done log.** Marking a tab **Done** archives it (title + note + date). Closing a window never deletes history. "What did I actually tie off this week?" becomes a query.
+- **Archive.** Marking a tab **Done** archives it (title + note + date). Closing a window never deletes history. "What did I actually tie off this week?" becomes a query.
 - **Set aside.** Homepages (Gmail, X, YouTube), localhost dev servers with port numbers, duplicate tabs, search-results tabs (the query you typed *is* the intent), and video/watch pages each get their own spot in the sidebar — set aside, out of the way of real triage.
 - **Asleep-tab safe.** Safari nulls a suspended ("asleep") tab's URL but keeps its title. Loose Ends keys notes on the URL *and* the title, so a note never vanishes when Safari suspends a tab — and reattaches when it wakes.
-- **Make it yours.** A neutral Mac-native base plus a one-click **yarn-spool** accent (denim · thread teal · violet · rose · terracotta). Green (safe) and amber (urgency) never change — they mean something.
+- **Make it yours.** **Dark by default**, with a Light/Dark toggle that isn't your system's decision to make. On top of that neutral Mac-native base, a one-click **yarn-spool** accent (denim · thread teal · violet · rose · terracotta). Green (safe) and amber (urgency) never change — they mean something.
 
 ![Windows view: the Ready-to-close shelf — Window 4 is green because every tab is settled; Window 1 shows how far it has to go](assets/windows.png)
 
@@ -123,7 +124,7 @@ Safari ──AppleScript (read-only poll)──▶ Python stdlib server ──�
 | File | Role |
 |------|------|
 | `serve.py` | Thin entry point at the repo root — `python3 serve.py` just boots the server in `app/`. |
-| `index.html` | The whole UI. Vanilla JS + CSS, one file, no build step. |
+| `index.html` | The whole UI. Vanilla JS + CSS, one file, no build step. It is `extension/`'s `boot.js` + `dashboard.html` + `app.js` inlined verbatim — the same dashboard the extension ships. Edit one, mirror the others; `tests/test_ui_sync.py` enforces it. |
 | `app/server.py` | The whole server. Python 3 stdlib only (`http.server`, `sqlite3`, `subprocess`). |
 | `app/extractor.py` | Read-only Safari reader via `osascript`. Never touches Safari state. |
 | `app/closer.py` | The **only** module that closes anything — and only on a confirmed request. |
@@ -148,6 +149,7 @@ python3 tests/test_clustering.py   # the rhythm-heaven / steven-universe / ditto
 python3 tests/test_settled.py      # the per-verdict "safe to close" rule
 python3 tests/test_payload.py      # dashboard payload, with a MOCKED extractor (never touches Safari)
 python3 tests/test_ui_copy.py      # guards the visible UI strings against regressions
+python3 tests/test_ui_sync.py      # the three UI copies must stay byte-identical
 ```
 
 Tests never touch Safari — the extractor is mocked, so the suite is safe to run anywhere.
@@ -160,7 +162,7 @@ AI/LLM anything · auto-close · background daemons · accounts/sync · notifica
 
 **Queued for v1:** *semantic clustering* — local, offline embeddings so "Lars Turns Pink" joins the Steven Universe cluster without sharing a word — and *clustering on page content*, not just titles. Both stay LLM-free at runtime. (The AI-brief export that was queued here has shipped — see *Export as AI brief* above.)
 
-**The browser extension has shipped** (see [Get it](#get-it) above) — no Python server, no Automation-permission dance. It lives in [`extension/`](extension/), with the Safari/Xcode build under [`safari/`](safari/); build-it-yourself steps are in [`extension/README.md`](extension/README.md). The extension carries the newer dark dashboard; the localhost app keeps the UI documented here.
+**The browser extension has shipped** (see [Get it](#get-it) above) — no Python server, no Automation-permission dance. It lives in [`extension/`](extension/), with the Safari/Xcode build under [`safari/`](safari/); build-it-yourself steps are in [`extension/README.md`](extension/README.md). Both flavors now run the same dashboard, down to the byte — the extension's `dashboard.html` + `app.js` inlined are exactly what `index.html` is, and `tests/test_ui_sync.py` fails the build if the copies ever drift apart again.
 
 ---
 

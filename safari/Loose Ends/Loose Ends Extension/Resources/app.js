@@ -48,6 +48,32 @@ async function api(path, body) {
   return r.json();
 }
 
+async function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.append(ta); ta.focus(); ta.select();
+  try { document.execCommand("copy"); } finally { ta.remove(); }
+}
+
+// Export a topic cluster as a markdown brief and copy it. The AI stays OUTSIDE
+// Loose Ends: this is pure text you paste wherever you already work.
+async function exportBrief(c) {
+  try {
+    const res = await fetch(`/api/brief?cluster=${encodeURIComponent(c.id)}`);
+    if (!res.ok) { toast("Couldn't build the brief — hit Refresh and try again"); return; }
+    const md = await res.text();
+    await copyText(md);
+    toast("Brief copied — paste it into any AI.");
+  } catch (e) {
+    toast("Couldn't copy the brief — check clipboard permission");
+  }
+}
+
 // MIRRORS serve.py is_settled() — the two MUST stay in lockstep. If you change
 // the per-verdict rule here, change it there (search "MIRRORED in index.html").
 //   done / let go : settled on the verdict alone (no note needed)
@@ -117,10 +143,39 @@ async function load() {
   $("#main").innerHTML = '<div class="empty">Reading Safari&hellip;</div>';
   let data;
   try { data = await api("/api/tabs"); }
-  catch (e) { $("#main").innerHTML = '<div class="empty">Could not read your Safari tabs.</div>'; return; }
+  catch (e) { $("#main").innerHTML = '<div class="empty">Could not read your open tabs.</div>'; return; }
+  // Part of /api/tabs' contract: the localhost app answers safari_unavailable
+  // until macOS grants Automation. The extension reads tabs through the
+  // browser API instead, so its backend never emits this and the branch is
+  // simply never taken there — same file, one honest code path.
+  if (data.error === "safari_unavailable") { renderPermission(data.detail); return; }
   STATE = data;
   $("#counts").textContent = `${data.counts.tabs} tabs · ${data.counts.windows} windows`;
   render();
+}
+
+// The first-run Automation screen for the localhost app (see load()). macOS
+// gates AppleScript behind a per-app switch, and a stranger's first sight of
+// Loose Ends should explain that, not look broken.
+function renderPermission(detail) {
+  STATE = null; $("#counts").textContent = "";
+  const m = $("#main"); m.innerHTML = "";
+  const box = el("div", "perm");
+  box.append(el("h2", null, "Let Loose Ends read your Safari windows"));
+  const p = el("p"); p.style.color = "var(--muted-ink)";
+  p.textContent = "This is macOS asking permission the first time — not a bug. Loose Ends only reads your tabs (and only closes a window when you click close). Grant it once:";
+  box.append(p);
+  const ol = el("ol");
+  ["Open System Settings → Privacy & Security → Automation.",
+   "Find Terminal (or whichever app is running python3).",
+   "Turn on the switch for Safari underneath it.",
+   "Come back and hit Refresh."].forEach(s => ol.append(el("li", null, s)));
+  box.append(ol);
+  const path = el("p"); path.innerHTML = 'Full path: <code>System Settings → Privacy &amp; Security → Automation → Terminal → Safari</code>';
+  box.append(path);
+  if (detail) { const d = el("p"); d.style.color = "var(--muted-ink)"; d.style.fontSize = "12.5px"; d.textContent = "macOS said: " + detail; box.append(d); }
+  const btn = el("button", "btn", "Refresh"); btn.onclick = load; box.append(btn);
+  m.append(box);
 }
 
 function render() {
@@ -133,8 +188,15 @@ function render() {
   if (VIEW === "todos") { renderTodos(main); window.scrollTo(0, sy); return; }
   if (VIEW === "reading") { renderReading(main); window.scrollTo(0, sy); return; }
   if (VIEW === "calendar") { renderCalendar(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "duplicates") { renderDuplicates(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "localhost") { renderLocalhost(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "homepages") { renderHomepages(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "searches") { renderSearches(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "media") { renderMedia(main); window.scrollTo(0, sy); return; }
   main.append(makeCollapseLink());     // F15: a text link above the list, not header chrome
-  if (VIEW === "topics") renderTopics(main); else renderWindows(main);
+  if (VIEW === "topics") renderTopics(main);
+  else if (VIEW === "category") renderByCategory(main);
+  else renderWindows(main);
   syncCollapseAllLabel();
   window.scrollTo(0, sy);
 }
@@ -144,10 +206,14 @@ function setView(v) { VIEW = v; render(); }
 
 function tabByKey(k) { return STATE.tabs[k]; }
 
-// ---- macOS sidebar source list. Two groups: Triage (where you work through
-// tabs) and Queues (where settled tabs collect — one home per verdict).
-const TRIAGE_ITEMS = [["topics", "Topics"], ["windows", "Windows"]];
+// ---- macOS sidebar source list. Three groups: Triage (where you work through
+// tabs — Topics and By category are two lenses on the same pile), Queues (where
+// settled tabs collect — one home per verdict), and Set aside (the ambient tabs
+// that are open anyway and need no note).
+const TRIAGE_ITEMS = [["topics", "Topics"], ["category", "By category"], ["windows", "Windows"]];
 const QUEUE_ITEMS  = [["todos", "To-dos"], ["reading", "Reading"], ["calendar", "Calendar"], ["done", "Archive"]];
+const ASIDE_ITEMS  = [["duplicates", "Duplicates"], ["localhost", "Localhost"],
+                      ["homepages", "Homepages"], ["searches", "Searches"], ["media", "Media"]];
 
 // How many live tabs sit in each queue — shown as a count next to the label.
 // Archive is the done-log (not live tabs), so it carries no count here.
@@ -160,10 +226,21 @@ function queueCount(id) {
   return 0;
 }
 
-function sideItem(id, label, container, withCount) {
+function asideCount(id) {
+  if (!STATE) return 0;
+  const g = STATE.groups;
+  if (id === "duplicates") return g.duplicates.length;
+  if (id === "localhost") return g.localhost.length;
+  if (id === "homepages") return g.homepages.length;
+  if (id === "searches") return (g.searches || []).length;
+  if (id === "media") return (g.media || []).length;
+  return 0;
+}
+
+function sideItem(id, label, container, count) {
   const b = el("button", "side-item" + (VIEW === id ? " on" : "")); b.dataset.view = id;
   b.append(el("span", "si-label", label));
-  if (withCount) { const n = queueCount(id); if (n) b.append(el("span", "si-count", String(n))); }
+  if (count) b.append(el("span", "si-count", String(count)));
   b.onclick = () => setView(id);
   container.append(b);
 }
@@ -171,9 +248,18 @@ function sideItem(id, label, container, withCount) {
 function renderSidebar() {
   const views = $("#side-views"); if (!views) return;
   views.innerHTML = "";
-  TRIAGE_ITEMS.forEach(([id, label]) => sideItem(id, label, views, false));
-  const q = $("#side-ambient"); q.innerHTML = "";
-  QUEUE_ITEMS.forEach(([id, label]) => sideItem(id, label, q, true));
+  TRIAGE_ITEMS.forEach(([id, label]) => sideItem(id, label, views, 0));
+  const q = $("#side-queues"); q.innerHTML = "";
+  QUEUE_ITEMS.forEach(([id, label]) => sideItem(id, label, q, queueCount(id)));
+  // Set aside only earns its space when something is actually set aside.
+  const a = $("#side-aside"); a.innerHTML = "";
+  let any = false;
+  ASIDE_ITEMS.forEach(([id, label]) => {
+    const n = asideCount(id); if (!n) return;
+    any = true;
+    sideItem(id, label, a, n);
+  });
+  const al = $("#side-aside-label"); if (al) al.style.display = any ? "" : "none";
   renderSpools();
 }
 
@@ -374,6 +460,10 @@ function renderTopics(main) {
     head.append(el("span", "kind", c.kind === "seed" ? "topic" : "domain"));
     head.append(makeMeter(c.tab_keys));
     head.append(el("span", "n", `${c.tab_keys.length} tabs`));
+    const brief = el("button", "linkbtn brief-btn", "Export as AI brief");
+    brief.title = "Copy this topic's notes + verdicts as a markdown brief to paste into any AI";
+    brief.onclick = (e) => { e.stopPropagation(); exportBrief(c); };
+    head.append(brief);
     head.onclick = () => toggleSection(c.id, box);
     box.append(head);
     const body = el("div", "cluster-body");
@@ -707,6 +797,144 @@ async function closeWindow(w) {
   if (!confirm(`Close Window ${w.window_index}? It has ${n} tab${n>1?"s":""}. This closes the real Safari window. Your notes and done log stay.`)) return;
   const res = await api("/api/close", { type: "window", window_id: w.window_id, confirm: true });
   if (res.ok) { playCloseSound(); toast("Window closed"); load(); } else toast(res.detail || res.error || "Close failed");
+}
+
+async function closeDupes(d) {
+  const n = d.count - 1;
+  if (!confirm(`Close ${n} duplicate tab${n>1?"s":""} of this URL, keeping one?\n\n${d.url}`)) return;
+  const res = await api("/api/close", { type: "dupes", url: d.url, confirm: true });
+  if (res.ok) { playCloseSound(); toast(`Closed ${res.result.count} extra${res.result.count!==1?"s":""}`); load(); }
+  else toast(res.detail || res.error || "Close failed");
+}
+
+// -- Set-aside views: Duplicates / Localhost / Homepages / Searches / Media.
+// These are open anyway and carry their own intent, so they sit out of topic
+// triage entirely — no note needed, nothing to settle.
+function asideHeader(title, sub) {
+  const head = el("div", "viewhead");
+  head.append(el("h2", null, title));
+  head.append(el("span", "sub", sub));
+  return head;
+}
+
+function renderDuplicates(main) {
+  const dups = STATE.groups.duplicates;
+  main.append(asideHeader("Duplicates", "same URL open more than once — closing keeps the first one"));
+  if (!dups.length) { main.append(el("div", "empty", "No duplicate tabs.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  dups.forEach(d => {
+    const row = el("div", "dup-row");
+    row.append(el("span", "u", d.title || d.url));
+    row.append(el("span", "n", `×${d.count}`));
+    const btn = el("button", "btn danger", `Close ${d.count - 1} extra${d.count - 1 > 1 ? "s" : ""}`);
+    btn.onclick = () => closeDupes(d);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function renderLocalhost(main) {
+  const list = STATE.groups.localhost;
+  main.append(asideHeader("Localhost", "your dev servers"));
+  if (!list.length) { main.append(el("div", "empty", "No localhost tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(lt => {
+    const t = tabByKey(lt.key); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n mono", `:${lt.port}`));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function renderHomepages(main) {
+  const list = STATE.groups.homepages;
+  main.append(asideHeader("Homepages", "always open anyway"));
+  if (!list.length) { main.append(el("div", "empty", "No homepage tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n", t.homepage_label));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function renderSearches(main) {
+  const list = STATE.groups.searches || [];
+  main.append(asideHeader("Searches", "the query you typed is the intent — no note needed"));
+  if (!list.length) { main.append(el("div", "empty", "No search tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n", "“" + (t.search_query || "?") + "”"));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+function renderMedia(main) {
+  const list = STATE.groups.media || [];
+  main.append(asideHeader("Media", "videos and watch pages, set aside from topics"));
+  if (!list.length) { main.append(el("div", "empty", "No media tabs open.")); return; }
+  const card = el("div", "panel"); const b = el("div", "body");
+  list.forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const row = el("div", "dup-row");
+    row.append(el("span", "n", t.media_label));
+    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
+    row.append(btn); b.append(row);
+  });
+  card.append(b); main.append(card);
+}
+
+// "By category" — a second lens on the same triageable tabs (everything that
+// isn't set aside), grouped under the honest category each tab already carries
+// instead of by topic cluster. Reuses the collapsible section + tab card.
+const CATEGORY_ORDER = ["Dev", "Shopping", "Entertainment", "Reading",
+                        "Events", "Job Stuff", "Social", "Uncategorized"];
+function renderByCategory(main) {
+  const keys = [];
+  STATE.clusters.forEach(c => keys.push(...c.tab_keys));
+  keys.push(...STATE.unclustered);
+  const byCat = new Map();
+  visibleKeys(keys).forEach(k => {
+    const t = tabByKey(k); if (!t) return;
+    const cat = t.category || "Uncategorized";
+    if (!byCat.has(cat)) byCat.set(cat, []);
+    byCat.get(cat).push(t);
+  });
+  if (!byCat.size) {
+    main.append(el("div", "empty", noteFilterActive()
+      ? "No tabs match this filter."
+      : "No tabs to group."));
+    return;
+  }
+  const cats = [...byCat.keys()].sort((a, b) => {
+    const ia = CATEGORY_ORDER.indexOf(a), ib = CATEGORY_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  cats.forEach(cat => {
+    const tabs = byCat.get(cat);
+    const id = "cat:" + cat;
+    const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
+    const head = el("div", "cluster-head");
+    head.append(el("span", "chev", "▾"));
+    head.append(el("h2", null, cat));
+    head.append(el("span", "kind", "category"));
+    head.append(makeMeter(tabs.map(t => t.key)));
+    head.append(el("span", "n", `${tabs.length} tab${tabs.length !== 1 ? "s" : ""}`));
+    head.onclick = () => toggleSection(id, box);
+    box.append(head);
+    const body = el("div", "cluster-body");
+    tabs.forEach(t => body.append(tabCard(t, {})));
+    box.append(body); main.append(box);
+  });
 }
 
 // -- Queue views (act mode): each verdict has one home. To-dos = undated
