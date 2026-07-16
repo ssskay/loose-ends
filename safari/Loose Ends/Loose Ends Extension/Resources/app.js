@@ -948,8 +948,12 @@ async function renderDone(main) {
   main.innerHTML = '<div class="empty">Loading&hellip;</div>';
   const data = await api("/api/done-log");
   main.innerHTML = "";
+  // Header echoes the sidebar label ("Archive"); the brand line rides along as
+  // the subtitle, same shape as the other queue views.
   const head = el("div", "cluster-head"); head.style.cursor = "default";
-  head.append(el("h2", null, "What you tied off")); main.append(head);
+  head.append(el("h2", null, "Archive"));
+  head.append(el("span", "bsub", "what you tied off"));
+  main.append(head);
   if (!data.entries.length) { main.append(el("div", "empty", "Nothing in the done log yet. Mark a tab done to start the record.")); return; }
   const card = el("div", "panel"); const b = el("div", "body");
   data.entries.forEach(e => {

@@ -134,12 +134,6 @@
   .linkbtn { background: none; border: 0; color: var(--muted-ink); font-size: 12.5px; cursor: pointer; padding: 4px 2px; }
   .linkbtn:hover { color: var(--accent); }
 
-  /* Ambient-view header (Duplicates / Localhost / Homepages now render as views) */
-  .viewhead { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 14px; }
-  .viewhead h2 { font-size: 15px; font-weight: 600; margin: 0; }
-  .viewhead .sub { color: var(--muted-ink); font-size: 12.5px; }
-  .side-item .vbadge { margin-left: auto; }
-
   .panels { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
   .panel {
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
@@ -312,21 +306,10 @@
   .tab.compact .note-toggle.has { color: var(--accent); }
   .tab.compact .compact-note { flex-basis: 100%; order: 9; }
 
-  .dup-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
-  .dup-row:first-child { border-top: 0; }
-  .dup-row .u { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-  .dup-row .n { color: var(--muted-ink); font-size: 12.5px; flex: none; }
-
   /* To dos view */
-  .vbadge {
-    display: none; margin-left: 6px; background: var(--accent); color: #fff;
-    border-radius: 20px; padding: 0 6px; font-size: 11px; font-weight: 600;
-    font-variant-numeric: tabular-nums; vertical-align: 1px;
-  }
-  .vbadge.show { display: inline-block; }
   .todo-bucket { margin-bottom: 26px; }
   .todo-bucket .cluster-head { cursor: default; align-items: baseline; }
-  .todo-bucket .cluster-head .bsub { color: var(--muted-ink); font-size: 12.5px; }
+  .cluster-head .bsub { color: var(--muted-ink); font-size: 12.5px; }
   .todo-bucket.overdue .cluster-head h2 { color: var(--accent); }
   .todo-group-label {
     font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase;
