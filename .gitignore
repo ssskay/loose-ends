@@ -27,3 +27,4 @@ SPEC_*.md
 BATCH_REPORT_*.md
 POLISH_*.md
 QUEUED_*.md
+dist/
