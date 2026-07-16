@@ -5,13 +5,20 @@ let VIEW = "topics";
 let DENSITY = localStorage.getItem("le_density") || "comfortable";
 let COLLAPSED = new Set(JSON.parse(localStorage.getItem("le_collapsed") || "[]"));
 
+// The first element is the stored VALUE (never rename — logic + storage key off
+// it), the second is the display LABEL. "do" shows as "To-do".
 const VERDICTS = [
-  ["do", "Do", "Do it — an action to take"],
+  ["do", "To-do", "A to-do — an action to take"],
   ["read", "Read", "Read it later"],
   ["dated", "Date", "Schedule it for a date — pick when"],
   ["done", "Done", "Done — archive it to your done log"],
   ["let go", "Let go", "Let it go — fine to close, no note needed"],
 ];
+
+// Which appearance + note-filter are active. Theme defaults to dark (boot.js
+// already stamped data-theme before paint; this just mirrors the stored value).
+let THEME = localStorage.getItem("le_theme") || "dark";
+let NOTE_FILTER = localStorage.getItem("le_notefilter") || "all";   // all | has | none
 
 function saveCollapsed() { localStorage.setItem("le_collapsed", JSON.stringify([...COLLAPSED])); }
 
@@ -110,32 +117,10 @@ async function load() {
   $("#main").innerHTML = '<div class="empty">Reading Safari&hellip;</div>';
   let data;
   try { data = await api("/api/tabs"); }
-  catch (e) { $("#main").innerHTML = '<div class="empty">Could not reach the server.</div>'; return; }
-  if (data.error === "safari_unavailable") { renderPermission(data.detail); return; }
+  catch (e) { $("#main").innerHTML = '<div class="empty">Could not read your Safari tabs.</div>'; return; }
   STATE = data;
   $("#counts").textContent = `${data.counts.tabs} tabs · ${data.counts.windows} windows`;
   render();
-}
-
-function renderPermission(detail) {
-  STATE = null; $("#counts").textContent = "";
-  const m = $("#main"); m.innerHTML = "";
-  const box = el("div", "perm");
-  box.append(el("h2", null, "Let Loose Ends read your Safari windows"));
-  const p = el("p"); p.style.color = "var(--muted-ink)";
-  p.textContent = "This is macOS asking permission the first time — not a bug. Loose Ends only reads your tabs (and only closes a window when you click close). Grant it once:";
-  box.append(p);
-  const ol = el("ol");
-  ["Open System Settings → Privacy & Security → Automation.",
-   "Find Terminal (or whichever app is running python3).",
-   "Turn on the switch for Safari underneath it.",
-   "Come back and hit Refresh."].forEach(s => ol.append(el("li", null, s)));
-  box.append(ol);
-  const path = el("p"); path.innerHTML = 'Full path: <code>System Settings → Privacy &amp; Security → Automation → Terminal → Safari</code>';
-  box.append(path);
-  if (detail) { const d = el("p"); d.style.color = "var(--muted-ink)"; d.style.fontSize = "12.5px"; d.textContent = "macOS said: " + detail; box.append(d); }
-  const btn = el("button", "btn", "Refresh"); btn.onclick = load; box.append(btn);
-  m.append(box);
 }
 
 function render() {
@@ -146,9 +131,8 @@ function render() {
   maybeFirstWin(main);
   if (VIEW === "done") { renderDone(main); return; }
   if (VIEW === "todos") { renderTodos(main); window.scrollTo(0, sy); return; }
-  if (VIEW === "duplicates") { renderDuplicates(main); window.scrollTo(0, sy); return; }
-  if (VIEW === "localhost") { renderLocalhost(main); window.scrollTo(0, sy); return; }
-  if (VIEW === "homepages") { renderHomepages(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "reading") { renderReading(main); window.scrollTo(0, sy); return; }
+  if (VIEW === "calendar") { renderCalendar(main); window.scrollTo(0, sy); return; }
   main.append(makeCollapseLink());     // F15: a text link above the list, not header chrome
   if (VIEW === "topics") renderTopics(main); else renderWindows(main);
   syncCollapseAllLabel();
@@ -160,43 +144,37 @@ function setView(v) { VIEW = v; render(); }
 
 function tabByKey(k) { return STATE.tabs[k]; }
 
-// ---- macOS sidebar source list (supersedes the old top tab bar + top panels).
-const VIEW_ITEMS = [["topics","Topics"], ["todos","To dos"], ["windows","Windows"], ["done","Done"]];
-const AMBIENT_ITEMS = [["duplicates","Duplicates"], ["localhost","Localhost"], ["homepages","Homepages"]];
+// ---- macOS sidebar source list. Two groups: Triage (where you work through
+// tabs) and Queues (where settled tabs collect — one home per verdict).
+const TRIAGE_ITEMS = [["topics", "Topics"], ["windows", "Windows"]];
+const QUEUE_ITEMS  = [["todos", "To-dos"], ["reading", "Reading"], ["calendar", "Calendar"], ["done", "Archive"]];
 
-function ambientCount(id) {
+// How many live tabs sit in each queue — shown as a count next to the label.
+// Archive is the done-log (not live tabs), so it carries no count here.
+function queueCount(id) {
   if (!STATE) return 0;
-  const g = STATE.groups;
-  if (id === "duplicates") return g.duplicates.length;
-  if (id === "localhost") return g.localhost.length;
-  if (id === "homepages") return g.homepages.length;
+  const tabs = Object.values(STATE.tabs);
+  if (id === "todos")    return tabs.filter(t => t.verdict === "do").length;
+  if (id === "reading")  return tabs.filter(t => t.verdict === "read").length;
+  if (id === "calendar") return tabs.filter(t => t.verdict === "dated").length;
   return 0;
+}
+
+function sideItem(id, label, container, withCount) {
+  const b = el("button", "side-item" + (VIEW === id ? " on" : "")); b.dataset.view = id;
+  b.append(el("span", "si-label", label));
+  if (withCount) { const n = queueCount(id); if (n) b.append(el("span", "si-count", String(n))); }
+  b.onclick = () => setView(id);
+  container.append(b);
 }
 
 function renderSidebar() {
   const views = $("#side-views"); if (!views) return;
   views.innerHTML = "";
-  VIEW_ITEMS.forEach(([id, label]) => {
-    const b = el("button", "side-item" + (VIEW === id ? " on" : "")); b.dataset.view = id;
-    b.append(el("span", "si-label", label));
-    if (id === "todos") { const badge = el("span", "vbadge"); badge.id = "todo-badge"; b.append(badge); }
-    b.onclick = () => setView(id);
-    views.append(b);
-  });
-  const amb = $("#side-ambient"); amb.innerHTML = "";
-  let any = false;
-  AMBIENT_ITEMS.forEach(([id, label]) => {
-    const n = ambientCount(id); if (!n) return;
-    any = true;
-    const b = el("button", "side-item" + (VIEW === id ? " on" : "")); b.dataset.view = id;
-    b.append(el("span", "si-label", label));
-    b.append(el("span", "si-count", String(n)));
-    b.onclick = () => setView(id);
-    amb.append(b);
-  });
-  const al = $("#side-ambient-label"); if (al) al.style.display = any ? "" : "none";
+  TRIAGE_ITEMS.forEach(([id, label]) => sideItem(id, label, views, false));
+  const q = $("#side-ambient"); q.innerHTML = "";
+  QUEUE_ITEMS.forEach(([id, label]) => sideItem(id, label, q, true));
   renderSpools();
-  updateTodoBadge();   // fill the badge we just (re)created
 }
 
 // ---- Yarn-spool picker. Accent cascades through --accent, so switching a spool
@@ -226,59 +204,10 @@ function setSpool(id) {
   renderSpools();
 }
 
-// ---- Ambient views: Duplicates / Localhost / Homepages (were top panels).
-function ambientHeader(title, sub) {
-  const head = el("div", "viewhead");
-  head.append(el("h2", null, title));
-  head.append(el("span", "sub", sub));
-  return head;
-}
-
-function renderDuplicates(main) {
-  const dups = STATE.groups.duplicates;
-  main.append(ambientHeader("Duplicates", "same URL open more than once — closing keeps the first one"));
-  if (!dups.length) { main.append(el("div", "empty", "No duplicate tabs.")); return; }
-  const card = el("div", "panel"); const b = el("div", "body");
-  dups.forEach(d => {
-    const row = el("div", "dup-row");
-    row.append(el("span", "u", d.title || d.url));
-    row.append(el("span", "n", `×${d.count}`));
-    const btn = el("button", "btn danger", `Close ${d.count - 1} extra${d.count - 1 > 1 ? "s" : ""}`);
-    btn.onclick = () => closeDupes(d);
-    row.append(btn); b.append(row);
-  });
-  card.append(b); main.append(card);
-}
-
-function renderLocalhost(main) {
-  const list = STATE.groups.localhost;
-  main.append(ambientHeader("Localhost", "your dev servers"));
-  if (!list.length) { main.append(el("div", "empty", "No localhost tabs open.")); return; }
-  const card = el("div", "panel"); const b = el("div", "body");
-  list.forEach(lt => {
-    const t = tabByKey(lt.key); if (!t) return;
-    const row = el("div", "dup-row");
-    row.append(el("span", "n mono", `:${lt.port}`));
-    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
-    row.append(btn); b.append(row);
-  });
-  card.append(b); main.append(card);
-}
-
-function renderHomepages(main) {
-  const list = STATE.groups.homepages;
-  main.append(ambientHeader("Homepages", "always open anyway"));
-  if (!list.length) { main.append(el("div", "empty", "No homepage tabs open.")); return; }
-  const card = el("div", "panel"); const b = el("div", "body");
-  list.forEach(k => {
-    const t = tabByKey(k); if (!t) return;
-    const row = el("div", "dup-row");
-    row.append(el("span", "n", t.homepage_label));
-    const btn = el("button", "title-btn", t.title || t.url); btn.onclick = () => focusTab(t);
-    row.append(btn); b.append(row);
-  });
-  card.append(b); main.append(card);
-}
+// (The old ambient views — Duplicates / Localhost / Homepages, once grouped
+// under "Always open anyway" — were removed to keep the focus on the Triage and
+// Queue views. The underlying groups still exist in STATE for the first-win
+// quick-win hint; they just no longer have their own sidebar destinations.)
 
 // F13 — guided first win. The note -> verdict -> green-window -> close loop is
 // only learnable by osmosis otherwise, so a stranger gets a live 3-step
@@ -288,7 +217,7 @@ function renderHomepages(main) {
 // anytime. Remembered per browser via localStorage.
 const FIRSTWIN_STEPS = [
   ["note",   "Write a why-note on any tab"],
-  ["verdict","Pick what it is: Do, Read, Date, Done, or Let go"],
+  ["verdict","Pick what it is: To-do, Read, Date, Done, or Let go"],
   ["green",  "When every tab in a window is settled it turns green — close it and nothing is lost"],
 ];
 
@@ -414,9 +343,30 @@ function toggleSection(id, box) {
   saveCollapsed(); syncCollapseAllLabel();
 }
 
+// ---- Notes filter (toolbar): show all tabs, only ones with a why-note, or
+// only ones without. Applies to the card views (Topics, Windows). The meter and
+// tab counts still reflect the FULL section — the filter is a lens, not a count.
+function hasNote(t) { return !!(t.note && t.note.trim()); }
+function noteFilterActive() { return NOTE_FILTER !== "all"; }
+function passesNoteFilter(t) {
+  if (NOTE_FILTER === "has") return hasNote(t);
+  if (NOTE_FILTER === "none") return !hasNote(t);
+  return true;
+}
+function visibleKeys(keys) { return keys.filter(k => { const t = tabByKey(k); return t && passesNoteFilter(t); }); }
+function noteFilterEmptyMsg() {
+  return NOTE_FILTER === "has"
+    ? "No tabs with a note in this view."
+    : "No un-noted tabs in this view — everything here has a why-note.";
+}
+
 function renderTopics(main) {
   // Order is always biggest-cluster-first (fixed server-side) — no sort mode.
+  let shown = 0;
   STATE.clusters.forEach(c => {
+    const keys = visibleKeys(c.tab_keys);
+    if (noteFilterActive() && !keys.length) return;   // hide sections with nothing matching the filter
+    shown += keys.length;
     const box = el("div", "cluster"); if (sectionCollapsed(c.id)) box.classList.add("collapsed");
     const head = el("div", "cluster-head"); head.dataset.cluster = c.id;
     head.append(el("span", "chev", "▾"));
@@ -427,24 +377,30 @@ function renderTopics(main) {
     head.onclick = () => toggleSection(c.id, box);
     box.append(head);
     const body = el("div", "cluster-body");
-    c.tab_keys.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, { seed: c })); });
+    keys.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, { seed: c })); });
     box.append(body); main.append(box);
   });
   if (STATE.unclustered.length) {
-    const id = "unclustered";
-    const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
-    const head = el("div", "cluster-head");
-    head.append(el("span", "chev", "▾"));
-    head.append(el("h2", null, "Everything else"));
-    head.append(el("span", "n", `${STATE.unclustered.length} tabs — no shared topic yet`));
-    head.onclick = () => toggleSection(id, box);
-    box.append(head);
-    const body = el("div", "cluster-body");
-    STATE.unclustered.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, {})); });
-    box.append(body); main.append(box);
+    const keys = visibleKeys(STATE.unclustered);
+    if (!(noteFilterActive() && !keys.length)) {
+      shown += keys.length;
+      const id = "unclustered";
+      const box = el("div", "cluster"); if (sectionCollapsed(id)) box.classList.add("collapsed");
+      const head = el("div", "cluster-head");
+      head.append(el("span", "chev", "▾"));
+      head.append(el("h2", null, "Everything else"));
+      head.append(el("span", "n", `${STATE.unclustered.length} tabs — no shared topic yet`));
+      head.onclick = () => toggleSection(id, box);
+      box.append(head);
+      const body = el("div", "cluster-body");
+      keys.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, {})); });
+      box.append(body); main.append(box);
+    }
   }
   if (!STATE.clusters.length && !STATE.unclustered.length)
     main.append(el("div", "empty", "No open tabs to triage. You're all tied off."));
+  else if (noteFilterActive() && shown === 0)
+    main.append(el("div", "empty", noteFilterEmptyMsg()));
   if (STATE.splits && STATE.splits.length) main.append(makePulledOutFootnote());
 }
 
@@ -455,8 +411,14 @@ function renderWindows(main) {
   const windows = STATE.windows;   // already Safari order, server-side
   if (!windows.length) { main.append(el("div", "empty", "No open windows.")); return; }
 
-  const ready = windows.filter(w => prog(w.tab_keys).ready);
-  const rest  = windows.filter(w => !prog(w.tab_keys).ready);
+  // With a note filter on, hide windows that have no tabs matching the filter.
+  const vis = w => !noteFilterActive() || visibleKeys(w.tab_keys).length > 0;
+  const ready = windows.filter(w => prog(w.tab_keys).ready && vis(w));
+  const rest  = windows.filter(w => !prog(w.tab_keys).ready && vis(w));
+
+  if (noteFilterActive() && !ready.length && !rest.length) {
+    main.append(el("div", "empty", noteFilterEmptyMsg())); return;
+  }
 
   if (ready.length) {
     const shelf = el("div", "ready-shelf");
@@ -467,7 +429,7 @@ function renderWindows(main) {
     shelf.append(head);
     ready.forEach(w => shelf.append(windowCard(w)));
     main.append(shelf);
-  } else {
+  } else if (!noteFilterActive()) {
     const b = el("div", "ready-banner");
     b.append(el("span", null,
       "No windows fully settled yet. Settle every tab in a window to make it closeable — the bars show how close each one is."));
@@ -490,7 +452,7 @@ function windowCard(w) {
   const btn = el("button", "btn danger", "Close window…"); btn.onclick = () => closeWindow(w); head.append(btn);
   box.append(head);
   const body = el("div", "cluster-body");
-  w.tab_keys.forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, { window: true })); });
+  visibleKeys(w.tab_keys).forEach(k => { const t = tabByKey(k); if (t) body.append(tabCard(t, { window: true })); });
   box.append(body);
   return box;
 }
@@ -674,7 +636,7 @@ async function setVerdict(t, verdict, date) {
   // jumping mid-triage is worse than a stale order until the next refresh.
   if (VIEW === "windows") updateWindowSafe(t);
   else if (VIEW === "topics") updateClusterMeter(t);
-  updateTodoBadge();                          // do/dated/read may shift the count
+  refreshQueueCounts();                       // do/dated/read may shift a queue count
   refreshFirstWin();                          // steps 2 (verdict) & 3 (green window)
   const res = await api("/api/verdict", { url: t.url, title: t.title, verdict, date: date || "" });
   if (res && res.error) { toast(res.error); return; }
@@ -747,53 +709,21 @@ async function closeWindow(w) {
   if (res.ok) { playCloseSound(); toast("Window closed"); load(); } else toast(res.detail || res.error || "Close failed");
 }
 
-async function closeDupes(d) {
-  const n = d.count - 1;
-  if (!confirm(`Close ${n} duplicate tab${n>1?"s":""} of this URL, keeping one?\n\n${d.url}`)) return;
-  const res = await api("/api/close", { type: "dupes", url: d.url, confirm: true });
-  if (res.ok) { playCloseSound(); toast(`Closed ${res.result.count} extra${res.result.count!==1?"s":""}`); load(); } else toast(res.detail || res.error || "Close failed");
-}
-
-// -- To dos view: act mode. Verdicts are proto-to-dos; here you knock them out.
-const TODO_BUCKETS = [
-  ["overdue",  "Overdue",   "past their date"],
-  ["thisweek", "This week", "due within the next 7 days"],
-  ["later",    "Later",     "scheduled further out"],
-  ["someday",  "Someday",   "an action to take, no date yet"],
-];
-
+// -- Queue views (act mode): each verdict has one home. To-dos = undated
+// actions, Reading = the read-later pile, Calendar = anything with a date.
 function localISO(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")
        + "-" + String(d.getDate()).padStart(2, "0");
 }
 function todayISO() { return localISO(new Date()); }
-function weekEndISO() { const d = new Date(); d.setDate(d.getDate() + 6); return localISO(d); }
 
-// ISO date strings sort lexicographically, so plain < / <= comparisons work.
-function todoBucket(t) {
-  if (t.verdict === "do") return "someday";
-  if (t.verdict === "dated") {
-    const d = (t.verdict_date || "").trim();
-    if (!d) return "someday";               // dated but no date yet -> park in Someday
-    if (d < todayISO()) return "overdue";
-    if (d <= weekEndISO()) return "thisweek";
-    return "later";
-  }
-  return null;
-}
+function doTabs()      { return STATE ? Object.values(STATE.tabs).filter(t => t.verdict === "do")    : []; }
+function readingTabs() { return STATE ? Object.values(STATE.tabs).filter(t => t.verdict === "read")  : []; }
+function datedTabs()   { return STATE ? Object.values(STATE.tabs).filter(t => t.verdict === "dated") : []; }
 
-function todoTabs() {
-  if (!STATE) return [];
-  return Object.values(STATE.tabs).filter(t => t.verdict === "do" || t.verdict === "dated");
-}
-
-function updateTodoBadge() {
-  const badge = $("#todo-badge"); if (!badge) return;
-  const n = todoTabs().filter(t => { const b = todoBucket(t); return b === "overdue" || b === "thisweek"; }).length;
-  badge.textContent = n ? String(n) : "";
-  badge.classList.toggle("show", n > 0);
-  badge.title = n ? `${n} to-do${n > 1 ? "s" : ""} overdue or due this week` : "";
-}
+// After a verdict flips, a queue's count in the sidebar can change — the cheapest
+// correct refresh is to repaint the sidebar (also preserves the active highlight).
+function refreshQueueCounts() { renderSidebar(); }
 
 function clusterLabelOf(key) {
   const c = (STATE.clusters || []).find(c => c.tab_keys.includes(key));
@@ -824,21 +754,130 @@ function fmtDate(iso) {
   return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+// To-dos view — undated "to-do" actions, grouped by topic (clusters are the
+// projects). Dated actions live on the Calendar; read-laters in Reading.
 function renderTodos(main) {
-  const tabs = todoTabs();
-  const reading = Object.values(STATE.tabs).filter(t => t.verdict === "read");
-  if (!tabs.length && !reading.length) {
+  const tabs = doTabs();
+  if (!tabs.length) {
     main.append(el("div", "empty",
-      "No to-dos yet. Give a tab a “Do” or “Date” verdict in Topics and it shows up here to knock out."));
+      "No to-dos yet. Give a tab the “To-do” verdict in Topics and it lands here to knock out."));
     return;
   }
-  const byBucket = {};
-  tabs.forEach(t => { const b = todoBucket(t); if (b) (byBucket[b] = byBucket[b] || []).push(t); });
-  TODO_BUCKETS.forEach(([id, label, sub]) => {
-    const list = byBucket[id];
-    if (list && list.length) main.append(makeTodoBucket(id, label, sub, list));
+  main.append(makeTodoBucket("todos", "To-dos", "actions to take — check one off when it's done", tabs));
+}
+
+// Reading view — the read-later pile.
+function renderReading(main) {
+  const tabs = readingTabs();
+  if (!tabs.length) {
+    main.append(el("div", "empty",
+      "Your reading pile is empty. Give a tab the “Read” verdict and it collects here for when you have a minute."));
+    return;
+  }
+  main.append(makeTodoBucket("reading", "Reading pile", "read it when you get a minute", tabs));
+}
+
+// Calendar view — dated tabs laid out on a month grid. State: which month is
+// shown (null = current) and which day is selected (null = whole month).
+let CAL_CURSOR = null;   // { y, m } of the displayed month
+let CAL_SEL = null;      // selected ISO day, or null for the whole month
+const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+function calMonth() {
+  if (CAL_CURSOR) return CAL_CURSOR;
+  const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() };
+}
+function calStep(delta) {
+  const c = calMonth(); let y = c.y, m = c.m + delta;
+  if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
+  CAL_CURSOR = { y, m }; CAL_SEL = null; render();
+}
+function calToday() { CAL_CURSOR = null; CAL_SEL = todayISO(); render(); }
+
+function renderCalendar(main) {
+  const dated = datedTabs();
+  const undated = dated.filter(t => !(t.verdict_date || "").trim());
+  const byDay = new Map();
+  dated.forEach(t => {
+    const d = (t.verdict_date || "").trim(); if (!d) return;
+    if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(t);
   });
-  if (reading.length) main.append(makeTodoBucket("reading", "Reading shelf", "read it when you get a minute", reading));
+
+  const { y, m } = calMonth();
+  const today = todayISO();
+  const wrap = el("div", "cal");
+
+  // Header: ‹ Month Year › ............ Today
+  const head = el("div", "cal-head");
+  const nav = el("div", "cal-nav");
+  const prev = el("button", null, "‹"); prev.title = "Previous month"; prev.onclick = () => calStep(-1);
+  const next = el("button", null, "›"); next.title = "Next month"; next.onclick = () => calStep(1);
+  nav.append(prev, next);
+  head.append(nav);
+  head.append(el("h2", null, `${MONTH_NAMES[m]} ${y}`));
+  const todayBtn = el("button", "cal-today", "Today"); todayBtn.onclick = calToday;
+  head.append(todayBtn);
+  wrap.append(head);
+
+  // Month grid.
+  const grid = el("div", "cal-grid");
+  DOW.forEach(d => grid.append(el("div", "cal-dow", d)));
+  const startPad = new Date(y, m, 1).getDay();          // 0 = Sunday
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  for (let i = 0; i < startPad; i++) grid.append(el("div", "cal-cell blank"));
+  for (let day = 1; day <= daysInMonth; day++) {
+    const iso = localISO(new Date(y, m, day));
+    const items = byDay.get(iso) || [];
+    const cls = "cal-cell"
+      + (iso === today ? " today" : "")
+      + (items.length ? " has" : "")
+      + (items.length && iso < today ? " overdue" : "")
+      + (iso === CAL_SEL ? " sel" : "");
+    const cell = el("div", cls);
+    cell.append(el("span", "cal-daynum", String(day)));
+    if (items.length) {
+      cell.append(el("span", "cal-dot"));
+      cell.append(el("span", "cal-count", String(items.length)));
+      cell.title = `${items.length} tab${items.length !== 1 ? "s" : ""} scheduled`;
+      cell.onclick = () => { CAL_SEL = (CAL_SEL === iso ? null : iso); render(); };
+    }
+    grid.append(cell);
+  }
+  wrap.append(grid);
+
+  // List below: the selected day, or all of this month's scheduled tabs.
+  const monthPrefix = `${y}-${String(m + 1).padStart(2, "0")}`;
+  const list = el("div", "cal-list");
+  if (CAL_SEL) {
+    list.append(el("div", "cal-list-head", fmtFullDate(CAL_SEL)));
+    (byDay.get(CAL_SEL) || []).forEach(t => list.append(todoRow(t)));
+  } else {
+    const monthDays = [...byDay.keys()].filter(k => k.startsWith(monthPrefix)).sort();
+    if (monthDays.length) {
+      list.append(el("div", "cal-list-head", `${MONTH_NAMES[m]} — everything scheduled`));
+      monthDays.forEach(d => byDay.get(d).forEach(t => list.append(todoRow(t))));
+    } else {
+      list.append(el("div", "empty",
+        "Nothing scheduled this month. Use ‹ › to look around, or give a tab the “Date” verdict."));
+    }
+  }
+  wrap.append(list);
+
+  // Dated but no date picked yet — they can't land on the grid until dated.
+  if (undated.length) {
+    const box = el("div", "cal-undated");
+    box.append(el("div", "cal-list-head", "Needs a date"));
+    undated.forEach(t => box.append(todoRow(t)));
+    wrap.append(box);
+  }
+
+  main.append(wrap);
+}
+
+function fmtFullDate(iso) {
+  const p = (iso || "").split("-"); if (p.length !== 3) return iso;
+  return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 }
 
 function makeTodoBucket(id, label, sub, list) {
@@ -883,7 +922,8 @@ function todoRow(t) {
   row.append(mid);
 
   if (t.verdict === "dated" && (t.verdict_date || "").trim()) {
-    row.append(el("span", "todo-date" + (todoBucket(t) === "overdue" ? " overdue" : ""), fmtDate(t.verdict_date)));
+    const overdue = t.verdict_date.trim() < todayISO();
+    row.append(el("span", "todo-date" + (overdue ? " overdue" : ""), fmtDate(t.verdict_date)));
   }
   return row;
 }
@@ -908,8 +948,12 @@ async function renderDone(main) {
   main.innerHTML = '<div class="empty">Loading&hellip;</div>';
   const data = await api("/api/done-log");
   main.innerHTML = "";
+  // Header echoes the sidebar label ("Archive"); the brand line rides along as
+  // the subtitle, same shape as the other queue views.
   const head = el("div", "cluster-head"); head.style.cursor = "default";
-  head.append(el("h2", null, "What you tied off")); main.append(head);
+  head.append(el("h2", null, "Archive"));
+  head.append(el("span", "bsub", "what you tied off"));
+  main.append(head);
   if (!data.entries.length) { main.append(el("div", "empty", "Nothing in the done log yet. Mark a tab done to start the record.")); return; }
   const card = el("div", "panel"); const b = el("div", "body");
   data.entries.forEach(e => {
@@ -959,10 +1003,27 @@ function syncCollapseAllLabel() {
 }
 
 // (View switching lives on each sidebar item's onclick, wired in renderSidebar.)
+// Reflect the active choice in a segmented control (the ".on" pill).
+function syncSeg(sel, attr, val) {
+  document.querySelectorAll(`${sel} button`).forEach(x => x.classList.toggle("on", x.dataset[attr] === val));
+}
+
 $("#density").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-density]"); if (!b) return;
   DENSITY = b.dataset.density; localStorage.setItem("le_density", DENSITY);
-  document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x === b));
+  syncSeg("#density", "density", DENSITY);
+  render();
+});
+$("#theme").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-theme]"); if (!b) return;
+  THEME = b.dataset.theme; localStorage.setItem("le_theme", THEME);
+  document.documentElement.dataset.theme = THEME;   // flips every --var live, no re-render needed
+  syncSeg("#theme", "theme", THEME);
+});
+$("#notefilter").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-note]"); if (!b) return;
+  NOTE_FILTER = b.dataset.note; localStorage.setItem("le_notefilter", NOTE_FILTER);
+  syncSeg("#notefilter", "note", NOTE_FILTER);
   render();
 });
 $("#refresh").onclick = load;
@@ -972,6 +1033,8 @@ window.addEventListener("pagehide", () => {
   document.querySelectorAll(".tab textarea").forEach(ta => ta._flushNote && ta._flushNote());
 });
 
-document.querySelectorAll("#density button").forEach(x => x.classList.toggle("on", x.dataset.density === DENSITY));
+syncSeg("#density", "density", DENSITY);
+syncSeg("#theme", "theme", THEME);
+syncSeg("#notefilter", "note", NOTE_FILTER);
 renderSidebar();   // paint the source list + spool picker before the first extract lands
 load();

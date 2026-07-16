@@ -36,7 +36,21 @@
       : { note: "", verdict: "", verdict_date: "" };
   }
 
-  async function upsert(url, title, fields) {
+  // storage.local has no atomic read-modify-write: every mutation below reads a
+  // whole key, edits it, and writes it back. Two overlapping mutations would read
+  // the same base and the later set() would clobber the earlier one — e.g.
+  // blurring a note (flush save) while clicking a verdict, or pagehide flushing
+  // several pending notes at once. Funnelling every mutation through one chain
+  // makes lost updates impossible. Reads (loadAll/doneLog) don't need this.
+  let writeChain = Promise.resolve();
+  function serialize(fn) {
+    const run = writeChain.then(fn, fn);      // run regardless of the previous outcome
+    writeChain = run.then(() => {}, () => {}); // a rejection must not break the chain
+    return run;
+  }
+
+  // The un-serialized core. Only call from inside serialize() — never nest.
+  async function _upsert(url, title, fields) {
     const [pk, uh, th] = tabKey(url, title);
     const { tabState } = await loadAll();
     const now = new Date().toISOString();
@@ -58,21 +72,27 @@
     return row.key;
   }
 
+  function upsert(url, title, fields) { return serialize(() => _upsert(url, title, fields)); }
+
   async function setNote(url, title, note) { return upsert(url, title, { note: note || "" }); }
 
   async function setVerdict(url, title, verdict, verdict_date = "") {
     verdict = (verdict || "").trim();
     if (!VALID_VERDICTS.has(verdict)) throw new Error(`invalid verdict: ${verdict}`);
     if (verdict !== "dated") verdict_date = "";
-    const key = await upsert(url, title, { verdict, verdict_date: verdict_date || "" });
-    if (verdict === "done") {
-      const { tabState, doneLogArr } = await loadAll();
-      const st = getStateFrom(tabState, url, title);
-      doneLogArr.unshift({ url: url || "", title: title || "", note: st.note, verdict: "done",
-                           done_at: new Date().toISOString() });
-      await store.local.set({ done_log: doneLogArr });
-    }
-    return key;
+    // One serialized unit: the row write and the done-log append must not be
+    // split by another mutation, or the log could capture a stale note.
+    return serialize(async () => {
+      const key = await _upsert(url, title, { verdict, verdict_date: verdict_date || "" });
+      if (verdict === "done") {
+        const { tabState, doneLogArr } = await loadAll();
+        const st = getStateFrom(tabState, url, title);
+        doneLogArr.unshift({ url: url || "", title: title || "", note: st.note, verdict: "done",
+                             done_at: new Date().toISOString() });
+        await store.local.set({ done_log: doneLogArr });
+      }
+      return key;
+    });
   }
 
   async function doneLog(limit = 500) {
@@ -81,16 +101,20 @@
   }
 
   async function addSplit(seedLabel, tabKeyStr) {
-    const { splits } = await loadAll();
-    if (!splits.some(([s, k]) => s === seedLabel && k === tabKeyStr)) {
-      splits.push([seedLabel, tabKeyStr]);
-      await store.local.set({ splits });
-    }
+    return serialize(async () => {
+      const { splits } = await loadAll();
+      if (!splits.some(([s, k]) => s === seedLabel && k === tabKeyStr)) {
+        splits.push([seedLabel, tabKeyStr]);
+        await store.local.set({ splits });
+      }
+    });
   }
 
   async function removeSplit(seedLabel, tabKeyStr) {
-    const { splits } = await loadAll();
-    await store.local.set({ splits: splits.filter(([s, k]) => !(s === seedLabel && k === tabKeyStr)) });
+    return serialize(async () => {
+      const { splits } = await loadAll();
+      await store.local.set({ splits: splits.filter(([s, k]) => !(s === seedLabel && k === tabKeyStr)) });
+    });
   }
 
   const api = { loadAll, findRow, getStateFrom, setNote, setVerdict, doneLog, addSplit, removeSplit, VALID_VERDICTS };

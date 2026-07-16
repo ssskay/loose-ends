@@ -8,6 +8,20 @@
 
 ---
 
+## Get it
+
+| You're on | Path | Status |
+|-----------|------|--------|
+| **Safari, today** | The localhost app — [three lines of terminal](#install), zero dependencies | ✅ Works now |
+| **Safari, one-click app** | Mac App Store | 🕐 Submission in progress |
+| **Chrome / Edge / Brave** | Chrome Web Store | 🕐 Submission in progress — or [load it unpacked](extension/README.md#load-it-unpacked-chrome--edge--brave--60-seconds-no-fees) today |
+| **Firefox** | [Load as a temporary add-on](extension/README.md#firefox) | ✅ Works now |
+| **Just looking** | [The live demo](https://ssskay.github.io/loose-ends/) | ✅ In your browser |
+
+Both flavors share the same window-blind clustering and the same rule that nothing closes without your click. The localhost app reads Safari via AppleScript; the extension swaps that for the `browser.tabs` API — on Chrome it asks only for `tabs` + `storage`, while Safari additionally requires "Allow on Every Website" to read tab titles ([why](extension/README.md)). Store links will replace the 🕐 rows as each goes live.
+
+---
+
 ## Why this exists
 
 I build tools that fit how I actually work, and this project is me opening up about that. There's no B2B AI SaaS goal here. It's just: this is how I work, and this is how it could be just a bit better.
@@ -49,6 +63,8 @@ A window is just where things happened to land. Tangents open in whatever window
 ---
 
 ## Install
+
+This is the works-today-on-Safari path — no store, no approval, no waiting. (The one-click Mac App Store version is in submission.)
 
 Zero dependencies. Zero `pip install`. Python 3 (ships with macOS) and Safari — that's it.
 
@@ -144,7 +160,7 @@ AI/LLM anything · auto-close · background daemons · accounts/sync · notifica
 
 **Queued for v1:** *semantic clustering* — local, offline embeddings so "Lars Turns Pink" joins the Steven Universe cluster without sharing a word — and *clustering on page content*, not just titles. Both stay LLM-free at runtime. (The AI-brief export that was queued here has shipped — see *Export as AI brief* above.)
 
-**The v2 direction — a real browser extension.** No Python server, no Automation-permission dance, and (on Chrome) it can even replace your new-tab page. It reuses this UI and this window-blind clustering; only the Safari-via-AppleScript backend is swapped for the `browser.tabs` API. Chrome-first (no Apple account needed), and the Safari build runs locally today — the generated Xcode project is committed under [`safari/`](safari/). The working scaffold lives in [`extension/`](extension/) — loadable unpacked on Chrome, buildable for Safari (steps in [`extension/README.md`](extension/README.md#safari-macos--build-and-run-locally)).
+**The browser extension has shipped** (see [Get it](#get-it) above) — no Python server, no Automation-permission dance. It lives in [`extension/`](extension/), with the Safari/Xcode build under [`safari/`](safari/); build-it-yourself steps are in [`extension/README.md`](extension/README.md). The extension carries the newer dark dashboard; the localhost app keeps the UI documented here.
 
 ---
 
