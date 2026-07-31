@@ -20,6 +20,7 @@ anything without confirm=true. Everything else is look-don't-touch.
 
 import json
 import os
+import socketserver
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -375,11 +376,28 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json({"error": "close_failed", "detail": str(e)}, status=500)
 
 
+class Server(ThreadingHTTPServer):
+    """ThreadingHTTPServer minus the reverse-DNS lookup at bind time.
+
+    http.server's server_bind() calls socket.getfqdn() on the bind address.
+    That's a reverse DNS query, and on a host without working reverse DNS it
+    blocks for tens of seconds *before* the socket ever accepts a connection —
+    so `python3 serve.py` looks hung. We bind to 127.0.0.1 and never read
+    server_name, so there is nothing to look up.
+    """
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = str(host)
+        self.server_port = port
+
+
 def main():
     # Ensure the DB/schema exist up front.
     store.connect().close()
     logger.info("Loose Ends server starting on http://localhost:%d", PORT)
-    httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    httpd = Server(("127.0.0.1", PORT), Handler)
     print(f"\n  Loose Ends -> http://localhost:{PORT}\n  (Ctrl-C to stop)\n")
     try:
         httpd.serve_forever()
