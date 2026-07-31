@@ -27,13 +27,6 @@ jobs:
   test:
     runs-on: macos-latest
 
-    env:
-      # test_layout talks to 127.0.0.1. Without this, urllib on macOS runs its
-      # SystemConfiguration proxy lookup on every request, which is slow enough
-      # on a runner to blow the connect timeout repeatedly.
-      no_proxy: '*'
-      NO_PROXY: '*'
-
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -50,6 +43,11 @@ jobs:
         run: python -m pip install --upgrade pip pytest
 
       - name: Python tests
+        # no_proxy keeps urllib from running a SystemConfiguration proxy lookup
+        # on every 127.0.0.1 request in test_layout. Set per-step, not job-level
+        # env: proxy variables there are read by the runner itself.
+        env:
+          no_proxy: '*'
         run: python -m pytest
 
       - name: Extension tests
