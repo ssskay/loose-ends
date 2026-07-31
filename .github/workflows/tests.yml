@@ -27,6 +27,13 @@ jobs:
   test:
     runs-on: macos-latest
 
+    env:
+      # test_layout talks to 127.0.0.1. Without this, urllib on macOS runs its
+      # SystemConfiguration proxy lookup on every request, which is slow enough
+      # on a runner to blow the connect timeout repeatedly.
+      no_proxy: '*'
+      NO_PROXY: '*'
+
     steps:
       - uses: actions/checkout@v7.0.1
 

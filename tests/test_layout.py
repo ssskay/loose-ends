@@ -68,8 +68,12 @@ class TestServeEntryPointBoots(unittest.TestCase):
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         )
         cls.base = f"http://127.0.0.1:{cls.port}"
-        # Wait (up to ~5s) for the server to accept connections.
-        deadline = time.time() + 5
+        # Wait for the server to accept connections. The budget is generous
+        # because this races a cold Python start plus the DB/schema init in
+        # main() — on a CI runner with a cold filesystem that took more than
+        # the 5s this used to allow. The loop breaks the moment it connects,
+        # so a fast machine pays nothing for the headroom.
+        deadline = time.time() + 30
         while time.time() < deadline:
             if cls.proc.poll() is not None:
                 out = cls.proc.stdout.read().decode("utf-8", "replace")
@@ -81,8 +85,15 @@ class TestServeEntryPointBoots(unittest.TestCase):
             except (urllib.error.URLError, ConnectionError, OSError):
                 time.sleep(0.1)
         else:
+            # Show what the child said — a silent timeout is undebuggable.
             cls.proc.terminate()
-            raise RuntimeError("serve.py did not start listening in time")
+            try:
+                out = cls.proc.communicate(timeout=5)[0].decode("utf-8", "replace")
+            except subprocess.TimeoutExpired:
+                cls.proc.kill()
+                out = "(serve.py did not terminate)"
+            raise RuntimeError(
+                f"serve.py did not start listening within 30s.\nchild output:\n{out}")
 
     @classmethod
     def tearDownClass(cls):
