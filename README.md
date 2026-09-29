@@ -173,3 +173,7 @@ Loose Ends was inspired by **[tab-out](https://github.com/zarazhangrui/tab-out) 
 ## License
 
 MIT — see [LICENSE](LICENSE). Loose Ends shares no code with tab-out; the credit above is gratitude, not a license obligation.
+
+---
+
+Maintained by [Sara Kay](https://sarakay.me) · [@ssskay](https://github.com/ssskay) · [more projects](https://sarakay.me/projects.html)
