@@ -1,4 +1,6 @@
-# 🧶 Loose Ends
+# 🧶 Loose Ends: a Safari tab manager for too many open windows
+
+Loose Ends is a free, open-source tab manager for Mac. It groups your open Safari tabs by topic, lets you note why each one is open, and shows which windows are safe to close.
 
 **Intent-first window triage for Safari.** Every open window is a loose end — something Past You meant to do. This ties them off.
 
@@ -7,6 +9,18 @@
 ![The loop: write a why-note, give a verdict, the window turns green, close it — the intent survives](assets/demo.gif)
 
 ---
+
+## Use this when
+
+- You have so many Safari windows open that you have lost track of what is in them.
+- You keep tabs open as reminders and want to save the reason before closing them.
+- You want your open tabs sorted by topic across every window, without sending them to an AI.
+
+To run it on a Mac, paste this into Terminal, then open http://localhost:8765:
+
+```sh
+git clone https://github.com/ssskay/loose-ends.git && cd loose-ends && python3 serve.py
+```
 
 ## Get it
 
